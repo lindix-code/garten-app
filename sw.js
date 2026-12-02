@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.1.0';
+const CACHE = 'garten-app-0.2.0';
 const DATEIEN = [
   './',
   'index.html',
@@ -15,7 +15,7 @@ const DATEIEN = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const gespeichert = await cache.match(req, { ignoreSearch: true });
-      const netz = fetch(req).then((res) => {
+      const netz = fetch(req.url, { cache: 'no-cache' }).then((res) => {
         if (res.ok) cache.put(req, res.clone());
         return res;
       }).catch(() => null);

@@ -148,3 +148,52 @@ export function naechsteSaat(art, slot) {
   kandidaten.sort((a, b) => slotsUntilStart(a, slot) - slotsUntilStart(b, slot));
   return kandidaten[0];
 }
+
+// ---------- Garten-Kategorien (von oben nach unten angezeigt) ----------
+
+export const KATEGORIEN = [
+  { id: 'pflanzen', titel: 'Pflanzen' },
+  { id: 'baeume', titel: 'Bäume' },
+  { id: 'nutzpflanzen', titel: 'Nutzpflanzen' },
+];
+
+const BAUM_ARTEN = new Set(['zierkirsche', 'flieder', 'apfel', 'holunder', 'walnuss']);
+const NUTZ_TYPEN = new Set(['Obst', 'Gemüse']);
+
+export function kategorieFuer(art) {
+  if (BAUM_ARTEN.has(art.id)) return 'baeume';
+  if (NUTZ_TYPEN.has(art.typ)) return 'nutzpflanzen';
+  return 'pflanzen';
+}
+
+// Verschiebt eine Gartenpflanze innerhalb ihrer Kategorie auf eine neue Position
+export function verschiebe(gartenpflanzen, kategorie, id, nachIndex) {
+  const inKat = gartenpflanzen.filter((g) => g.kategorie === kategorie);
+  const i = inKat.findIndex((g) => g.id === id);
+  if (i < 0) return gartenpflanzen;
+  const [x] = inKat.splice(i, 1);
+  inKat.splice(nachIndex, 0, x);
+  const bekannt = new Set(KATEGORIEN.map((k) => k.id));
+  return [
+    ...KATEGORIEN.flatMap((k) => (k.id === kategorie ? inKat : gartenpflanzen.filter((g) => g.kategorie === k.id))),
+    ...gartenpflanzen.filter((g) => !bekannt.has(g.kategorie)),
+  ];
+}
+
+// ---------- Kalender und Begrüßung ----------
+
+// Monatsraster mit Wochenbeginn Montag: Anzahl leerer Felder vorn und Tage im Monat
+export function monatsraster(jahr, monat) {
+  return { offset: (new Date(jahr, monat, 1).getDay() + 6) % 7, tage: new Date(jahr, monat + 1, 0).getDate() };
+}
+
+export function datumKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function begruessung(date, name = '') {
+  const h = date.getHours();
+  const gruss = h < 5 ? 'Hallo' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Hallo';
+  const n = String(name || '').trim();
+  return n ? `${gruss}, ${n}` : gruss;
+}

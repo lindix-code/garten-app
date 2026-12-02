@@ -42,8 +42,10 @@ header {
 }
 h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.02em; }
 #untertitel { margin: 2px 0 0; color: var(--leise); font-size: 0.95rem; }
-.zahnrad { background: none; border: 0; padding: 8px; border-radius: 50%; }
-.zahnrad svg { width: 24px; height: 24px; fill: none; stroke: var(--leise); stroke-width: 1.8; stroke-linecap: round; }
+.profil { background: var(--karte); border: 1px solid var(--linie); width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.profil svg { width: 24px; height: 24px; fill: none; stroke: var(--leise); stroke-width: 1.8; stroke-linecap: round; }
+.profil[aria-current="page"] { border-color: var(--gruen); }
+.profil[aria-current="page"] svg { stroke: var(--gruen); }
 
 main { padding: 4px 16px 0; }
 section { margin-top: 18px; }
@@ -88,7 +90,8 @@ h3 { font-size: 0.95rem; margin: 0 0 6px; color: var(--leise); font-weight: 600;
 details.karte, details.erledigt-box {
   background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); margin-bottom: 8px;
 }
-details summary { list-style: none; padding: 12px 14px; display: grid; gap: 2px; cursor: pointer; position: relative; padding-right: 36px; }
+details summary { list-style: none; padding: 12px 36px 12px 6px; display: flex; align-items: center; gap: 4px; cursor: pointer; position: relative; }
+.st { display: grid; gap: 2px; min-width: 0; padding-left: 8px; }
 details summary::-webkit-details-marker { display: none; }
 details summary::after {
   content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -6px;
@@ -126,25 +129,45 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 
 #tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   max-width: 640px; margin: 0 auto;
   background: var(--karte); border-top: 1px solid var(--linie);
   padding-bottom: env(safe-area-inset-bottom);
 }
-#tabs button { border: 0; background: transparent; height: var(--nav-h); display: grid; place-items: center; gap: 0; padding: 8px 0 4px; color: var(--leise); }
-#tabs button[aria-current="page"] { color: var(--gruen); font-weight: 600; }
-#tabs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#tabs span { font-size: 0.72rem; }
+#tabs button { border: 0; background: transparent; height: var(--nav-h); display: grid; place-items: center; padding: 0; color: var(--leise); }
+#tabs button[aria-current="page"] { color: var(--gruen); }
+#tabs button[aria-current="page"] svg { stroke-width: 2.4; }
+#tabs svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-#sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; justify-content: center; }
-#sheet[hidden] { display: none; }
-.sheet-inhalt {
-  width: 100%; max-width: 640px; background: var(--karte); border-radius: 20px 20px 0 0;
-  padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px); display: grid; gap: 10px;
-}
-.sheet-inhalt h2 { margin: 0; }
 .knopf { padding: 12px; border-radius: 12px; border: 1px solid var(--gruen); background: var(--gruen); color: var(--bg); font-weight: 600; }
 .knopf.warn { background: transparent; color: var(--terra); border-color: var(--terra); }
 .knopf.leise { background: transparent; color: var(--text); border-color: var(--linie); }
 
 .segment + h2 { margin-top: 18px; }
+
+.abstand { margin-top: 14px; }
+.chips { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.knoepfe { display: grid; gap: 10px; margin: 10px 0; }
+.feld { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); font: inherit; }
+
+/* Monatskalender */
+.raster { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 10px 8px 8px; }
+.wochentage, .tage { display: grid; grid-template-columns: repeat(7, 1fr); }
+.wochentage { text-align: center; font-size: 0.78rem; color: var(--leise); margin-bottom: 4px; }
+.tage { row-gap: 2px; }
+.leerzelle { height: 44px; }
+.tag { position: relative; height: 44px; border: 0; background: transparent; border-radius: 50%; font-size: 1rem; display: grid; place-items: center; width: 44px; justify-self: center; }
+.tag.heute { box-shadow: inset 0 0 0 2px var(--terra); font-weight: 700; }
+.tag.gewaehlt { background: var(--gruen); color: var(--bg); }
+.tag.gewaehlt.heute { box-shadow: inset 0 0 0 2px var(--terra); }
+.punkt { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--terra); }
+.tag .punkt { position: absolute; bottom: 5px; left: 50%; margin-left: -2.5px; }
+.legende { margin: 6px 4px 0; font-size: 0.8rem; color: var(--leise); }
+.tagesblatt { margin-top: 12px; }
+.tagesblatt h2 { text-transform: capitalize; }
+
+/* Verschieben im Garten */
+.griff { flex: none; width: 36px; height: 40px; display: grid; place-items: center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; border-radius: 10px; }
+.griff svg { width: 22px; height: 22px; fill: none; stroke: var(--leise); stroke-width: 3; stroke-linecap: round; }
+.sortierliste .karte { transition: transform .15s ease; }
+.sortierliste .karte.zieht { transition: none; position: relative; z-index: 5; box-shadow: 0 8px 22px rgba(0,0,0,.25); opacity: .97; }

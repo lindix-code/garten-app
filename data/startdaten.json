@@ -824,6 +824,7 @@
     {
       "id": "gp-tulpen",
       "art": "tulpe",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null,
       "notiz": "bunt gemischt, holländisch"
@@ -831,6 +832,7 @@
     {
       "id": "gp-narzissen",
       "art": "narzisse",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null,
       "notiz": "Narzissen und Osterglocken"
@@ -838,6 +840,7 @@
     {
       "id": "gp-krokusse",
       "art": "krokus",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null,
       "notiz": "lila"
@@ -845,6 +848,7 @@
     {
       "id": "gp-zwiebelblume",
       "art": "zwiebelblume-unbekannt",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null,
       "notiz": "Name unbekannt"
@@ -852,6 +856,7 @@
     {
       "id": "gp-schluesselblumen",
       "art": "schluesselblume",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null,
       "notiz": "gelb und rot"
@@ -859,12 +864,14 @@
     {
       "id": "gp-primeln",
       "art": "primel",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": null
     },
     {
       "id": "gp-schwertlilien",
       "art": "schwertlilie",
+      "kategorie": "pflanzen",
       "bereich": "blumenbeete",
       "anzahl": null,
       "notiz": "im Beet"
@@ -872,6 +879,7 @@
     {
       "id": "gp-rose",
       "art": "rose",
+      "kategorie": "pflanzen",
       "bereich": "kuebel",
       "anzahl": 1,
       "notiz": "kleiner Kübel"
@@ -879,6 +887,7 @@
     {
       "id": "gp-hibiskus",
       "art": "gartenhibiskus",
+      "kategorie": "pflanzen",
       "bereich": null,
       "anzahl": 1,
       "notiz": "Garten-Eibisch, blüht weiß"
@@ -886,6 +895,7 @@
     {
       "id": "gp-fette-henne",
       "art": "fette-henne",
+      "kategorie": "pflanzen",
       "bereich": "blumenbeete",
       "anzahl": null,
       "notiz": "im Beet"
@@ -893,6 +903,7 @@
     {
       "id": "gp-baldrian",
       "art": "baldrian",
+      "kategorie": "pflanzen",
       "bereich": "blumenbeete",
       "anzahl": null,
       "notiz": "im Beet"
@@ -900,6 +911,7 @@
     {
       "id": "gp-pfingstrosen",
       "art": "pfingstrose",
+      "kategorie": "pflanzen",
       "bereich": "kuebel",
       "anzahl": null,
       "notiz": "im Kübel"
@@ -907,6 +919,7 @@
     {
       "id": "gp-zierkirsche",
       "art": "zierkirsche",
+      "kategorie": "baeume",
       "bereich": "obstbaeume",
       "anzahl": 1,
       "notiz": "Kirschbaum (Zier)"
@@ -914,6 +927,7 @@
     {
       "id": "gp-flieder",
       "art": "flieder",
+      "kategorie": "baeume",
       "bereich": "obstbaeume",
       "anzahl": 1,
       "notiz": "Fliederbaum"
@@ -921,12 +935,14 @@
     {
       "id": "gp-erdbeeren",
       "art": "erdbeere",
+      "kategorie": "nutzpflanzen",
       "bereich": "hochbeete",
       "anzahl": null
     },
     {
       "id": "gp-himbeeren",
       "art": "himbeere-sommer",
+      "kategorie": "nutzpflanzen",
       "bereich": "gemuesebeet",
       "anzahl": null,
       "notiz": "im Beet, Sommersorte"
@@ -934,18 +950,21 @@
     {
       "id": "gp-apfel",
       "art": "apfel",
+      "kategorie": "baeume",
       "bereich": "obstbaeume",
       "anzahl": 1
     },
     {
       "id": "gp-holunder",
       "art": "holunder",
+      "kategorie": "baeume",
       "bereich": "obstbaeume",
       "anzahl": 1
     },
     {
       "id": "gp-walnuss",
       "art": "walnuss",
+      "kategorie": "baeume",
       "bereich": "obstbaeume",
       "anzahl": 1
     }

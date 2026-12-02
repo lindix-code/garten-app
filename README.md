@@ -6,11 +6,23 @@ Eine installierbare Web-App (PWA) ohne Build-Schritt: reines HTML, CSS und JavaS
 
 ## Aufbau
 
-- `index.html`: Seite mit vier Tabs (Jetzt, Kalender, Garten, Saatbeutel)
+- `index.html`: Seite mit fünf Reitern (Kalender, Aufgaben, Blühkalender, Garten, Saatbeutel) und Profil
 - `js/logic.js`: Zeitfenster, Aufgaben, Blütezeiten (ohne Oberfläche, getestet)
 - `js/app.js`: Ansichten und Speichern auf dem Gerät
 - `data/startdaten.json`: Startbestand (Pflanzenarten mit Zeitfenstern, Garten, Saatbeutel, Wunschzettel)
 - `sw.js` und `manifest.webmanifest`: Offline-Modus und Installation auf dem Home-Bildschirm
+
+## Plan
+
+Als Nächstes:
+
+1. Bearbeiten: Pflanzen, Saatgut, Wunschzettel, Zeitfenster und eigene Aufgaben hinzufügen, ändern und entfernen; Sicherung wieder einspielen
+2. Erinnerungen am Beginn eines Zeitfensters und eine Woche später
+
+Später:
+
+- **Gartentagebuch im Kalender:** Eintragen, was wann gemacht wurde. Automatisch (beim Abhaken einer Aufgabe) und von Hand, mit Fotos.
+- **Wetter:** Vorschau mit Temperaturen im Kalender, später Frostwarnung für empfindliche Pflanzen. Braucht einen Wetterdienst im Netz (z. B. Open-Meteo, kostenlos) und den Standort des Gartens im Profil.
 
 ## Zeitangaben
 

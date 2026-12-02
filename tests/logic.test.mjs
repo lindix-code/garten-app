@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   parseSlot, slotLabel, fensterLabel, todaySlot, isActive, slotsUntilStart,
   overlapsMonth, windowYear, buildTasks, bluetenZeilen, bluetenLuecken, naechsteSaat, indexById,
+  KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung,
 } from '../js/logic.js';
 
 const daten = JSON.parse(readFileSync(new URL('../data/startdaten.json', import.meta.url), 'utf8'));
@@ -85,4 +86,41 @@ test('Wunschzettel: nächste Aussaat', () => {
   const slot = todaySlot(new Date(2026, 11, 2));
   assert.equal(naechsteSaat(arten.cocktailtomate, slot).taetigkeit, 'vorziehen');
   assert.equal(naechsteSaat(arten.knoblauch, slot).von, '02-A');
+});
+
+test('Monatsraster beginnt am Montag', () => {
+  assert.deepEqual(monatsraster(2026, 11), { offset: 1, tage: 31 });  // 1. Dezember 2026 ist ein Dienstag
+  assert.deepEqual(monatsraster(2027, 1), { offset: 0, tage: 28 });   // 1. Februar 2027 ist ein Montag
+  assert.equal(datumKey(new Date(2026, 11, 2)), '2026-12-02');
+});
+
+test('Begrüßung nach Tageszeit und Name', () => {
+  assert.equal(begruessung(new Date(2026, 11, 2, 9, 0)), 'Guten Morgen');
+  assert.equal(begruessung(new Date(2026, 11, 2, 13, 0), '  Anna '), 'Guten Tag, Anna');
+  assert.equal(begruessung(new Date(2026, 11, 2, 19, 0)), 'Guten Abend');
+  assert.equal(begruessung(new Date(2026, 11, 2, 2, 0)), 'Hallo');
+});
+
+test('Kategorien in den Startdaten', () => {
+  const arten = indexById(daten.pflanzenarten);
+  const ids = new Set(KATEGORIEN.map((k) => k.id));
+  for (const gp of daten.gartenpflanzen) {
+    assert.ok(ids.has(gp.kategorie), `${gp.id}: Kategorie ${gp.kategorie}`);
+    assert.equal(gp.kategorie, kategorieFuer(arten[gp.art]), gp.id);
+  }
+  assert.equal(kategorieFuer(arten.apfel), 'baeume');
+  assert.equal(kategorieFuer(arten.erdbeere), 'nutzpflanzen');
+  assert.equal(kategorieFuer(arten.rose), 'pflanzen');
+});
+
+test('Verschieben innerhalb einer Kategorie', () => {
+  const liste = [
+    { id: 'a', kategorie: 'pflanzen' }, { id: 'b', kategorie: 'baeume' },
+    { id: 'c', kategorie: 'pflanzen' }, { id: 'd', kategorie: 'pflanzen' },
+  ];
+  const neu = verschiebe(liste, 'pflanzen', 'd', 0);
+  assert.deepEqual(neu.filter((g) => g.kategorie === 'pflanzen').map((g) => g.id), ['d', 'a', 'c']);
+  assert.deepEqual(neu.filter((g) => g.kategorie === 'baeume').map((g) => g.id), ['b']);
+  assert.equal(neu.length, 4);
+  assert.deepEqual(verschiebe(liste, 'pflanzen', 'zzz', 0), liste);
 });
