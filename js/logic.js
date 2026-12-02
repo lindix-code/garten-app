@@ -22,6 +22,7 @@ export const TAETIGKEITEN = {
   winterschutz: { label: 'Winterschutz', icon: '🧣' },
   ernten: { label: 'Ernten', icon: '🧺' },
   bluete: { label: 'Blüte', icon: '🌸' },
+  sonstiges: { label: 'Aufgabe', icon: '📝' },
   pflege: { label: 'Pflege', icon: '🍃' },
 };
 export const REIHENFOLGE = Object.keys(TAETIGKEITEN);
@@ -110,9 +111,10 @@ export function buildTasks(daten) {
       tasks.push({ quelle: 'saatgut', quelleId: sg.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: 'pflicht', von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: null });
     }
   }
+  // Pflege und eigene Aufgaben (Pflicht oder optional, frei benennbar)
   for (const p of daten.pflege) {
     for (const f of p.fenster) {
-      tasks.push({ quelle: 'pflege', quelleId: p.id, artId: null, name: p.name, taetigkeit: 'pflege', art: 'pflege', von: f.von, bis: f.bis, hinweis: '', bereich: p.bereich });
+      tasks.push({ quelle: 'pflege', quelleId: p.id, artId: null, name: p.name, taetigkeit: p.taetigkeit || 'pflege', art: p.art || 'pflege', von: f.von, bis: f.bis, hinweis: p.hinweis || '', bereich: p.bereich || null });
     }
   }
   return tasks;
@@ -161,7 +163,7 @@ const BAUM_ARTEN = new Set(['zierkirsche', 'flieder', 'apfel', 'holunder', 'waln
 const NUTZ_TYPEN = new Set(['Obst', 'Gemüse']);
 
 export function kategorieFuer(art) {
-  if (BAUM_ARTEN.has(art.id)) return 'baeume';
+  if (BAUM_ARTEN.has(art.id) || art.typ === 'Baum' || art.typ === 'Obstbaum') return 'baeume';
   if (NUTZ_TYPEN.has(art.typ)) return 'nutzpflanzen';
   return 'pflanzen';
 }
@@ -196,4 +198,25 @@ export function begruessung(date, name = '') {
   const gruss = h < 5 ? 'Hallo' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Hallo';
   const n = String(name || '').trim();
   return n ? `${gruss}, ${n}` : gruss;
+}
+
+// ---------- Auswahllisten und Kennungen für die Eingabemasken ----------
+
+export const SLOTS = Array.from({ length: 36 }, (_, i) => ({
+  wert: `${String(Math.floor(i / 3) + 1).padStart(2, '0')}-${'AME'[i % 3]}`,
+  label: slotLabel(i),
+}));
+
+export function slug(text) {
+  return String(text).toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'neu';
+}
+
+export function eindeutigeId(basis, liste) {
+  const belegt = new Set(liste.map((x) => x.id));
+  if (!belegt.has(basis)) return basis;
+  let n = 2;
+  while (belegt.has(`${basis}-${n}`)) n++;
+  return `${basis}-${n}`;
 }

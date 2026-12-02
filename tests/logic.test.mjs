@@ -124,3 +124,24 @@ test('Verschieben innerhalb einer Kategorie', () => {
   assert.equal(neu.length, 4);
   assert.deepEqual(verschiebe(liste, 'pflanzen', 'zzz', 0), liste);
 });
+
+test('slug, eindeutigeId und SLOTS', async () => {
+  const L = await import('../js/logic.js');
+  assert.equal(L.slug('Grüner Spargel'), 'gruener-spargel');
+  assert.equal(L.eindeutigeId('rose', [{ id: 'rose' }]), 'rose-2');
+  assert.equal(L.SLOTS.length, 36);
+  assert.equal(L.parseSlot(L.SLOTS[7].wert), 7);
+});
+
+test('eigene Pflicht-Aufgabe erscheint in buildTasks', async () => {
+  const L = await import('../js/logic.js');
+  const daten = { pflanzenarten: [], gartenpflanzen: [], saatgut: [], pflege: [{ id: 'pf-1', name: 'Kompost', art: 'pflicht', taetigkeit: 'sonstiges', fenster: [{ von: '04-A', bis: '04-E' }] }] };
+  const t = L.buildTasks(daten).find((x) => x.name === 'Kompost');
+  assert.equal(t.art, 'pflicht');
+  assert.equal(t.taetigkeit, 'sonstiges');
+});
+
+test('kategorieFuer: Typ Baum', async () => {
+  const L = await import('../js/logic.js');
+  assert.equal(L.kategorieFuer({ id: 'x', typ: 'Baum' }), 'baeume');
+});

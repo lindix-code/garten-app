@@ -188,3 +188,37 @@ textarea.feld { resize: vertical; min-height: 5.5em; line-height: 1.4; }
 details.monat { scroll-margin-top: 10px; }
 .monat-inhalt { padding: 10px 12px 12px; border-top: 1px solid var(--linie); }
 .monat-inhalt .abstand { margin-top: 14px; }
+
+/* Eingabemasken */
+#sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; justify-content: center; }
+#sheet[hidden] { display: none; }
+.sheet-inhalt {
+  width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--bg); border-radius: 20px 20px 0 0;
+  padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px);
+}
+.sheet-inhalt h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.fl { display: grid; gap: 4px; margin-bottom: 12px; font-size: 0.88rem; color: var(--leise); }
+.fl[hidden] { display: none; }
+.fl input[type="text"], .fl input[type="number"], .fl select, .fl textarea {
+  font: inherit; font-size: 16px; color: var(--text); background: var(--karte);
+  border: 1px solid var(--linie); border-radius: 12px; padding: 11px 12px; width: 100%; min-height: 46px;
+}
+.fl-check { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fl-check input { width: 26px; height: 26px; accent-color: var(--gruen); }
+.bogen-knoepfe { display: grid; gap: 10px; margin-top: 14px; }
+.fehler { color: var(--terra); margin: 0; font-size: 0.92rem; }
+.fensterliste { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.fensterzeile { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 4px; }
+.aktionen { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+.knopf.klein { padding: 9px 14px; font-size: 0.95rem; }
+.knopf.oben { margin: 10px 0 0; }
+.aufgabe .textknopf { justify-self: start; padding-left: 0; }
+
+/* Fotos */
+.fotos { display: flex; flex-wrap: wrap; gap: 8px; }
+.fotoblock { position: relative; display: inline-block; }
+.foto { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; background: var(--linie); display: block; }
+.foto-weg { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--terra); color: #fff; font-size: 1.1rem; line-height: 1; padding: 0; }
+.foto-knopf { cursor: pointer; margin-right: auto; }
+.neu-zeile { display: flex; }
+img.gross { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: var(--linie); }

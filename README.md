@@ -37,3 +37,9 @@ node --test tests/logic.test.mjs
 ## Installieren (iPhone)
 
 Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
+
+## Version 0.4.0
+- Aufgaben: aktueller Monat steht oben, der nächste folgt dahinter (rollierend).
+- Bearbeiten: Pflanzen, Saatgut, Wunschzettel, eigene Aufgaben und Zeitfenster pro Pflanzenart.
+- Tagebuch: automatische Einträge beim Abhaken, Fotos pro Eintrag.
+- Sicherung inkl. Fotos exportieren und einspielen (Profil).
