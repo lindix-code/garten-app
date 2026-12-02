@@ -171,3 +171,20 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 .griff svg { width: 22px; height: 22px; fill: none; stroke: var(--leise); stroke-width: 3; stroke-linecap: round; }
 .sortierliste .karte { transition: transform .15s ease; }
 .sortierliste .karte.zieht { transition: none; position: relative; z-index: 5; box-shadow: 0 8px 22px rgba(0,0,0,.25); opacity: .97; }
+
+/* Gartentagebuch */
+.eintrag { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 8px; }
+.eintrag-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.eintrag-fuss { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.eintrag-fuss .meta { margin-right: auto; }
+.textknopf { background: none; border: 0; padding: 6px 2px; color: var(--gruen); font-weight: 600; font-size: 0.92rem; }
+.textknopf.warn { color: var(--terra); }
+.textknopf.leise { color: var(--leise); font-weight: 500; }
+.neu { display: grid; gap: 10px; margin-top: 12px; }
+.feld { font-size: 16px; }
+textarea.feld { resize: vertical; min-height: 5.5em; line-height: 1.4; }
+
+/* Aufgaben nach Monaten */
+details.monat { scroll-margin-top: 10px; }
+.monat-inhalt { padding: 10px 12px 12px; border-top: 1px solid var(--linie); }
+.monat-inhalt .abstand { margin-top: 14px; }

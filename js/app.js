@@ -1,12 +1,12 @@
 import {
   MONATE, MON_KURZ, TAETIGKEITEN,
   slotLabel, fensterLabel, todaySlot, isActive, slotsUntilStart, slotsUntilEnd,
-  windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
+  overlapsMonth, windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
   bluetenZeilen, bluetenLuecken, naechsteSaat,
   KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung,
 } from './logic.js';
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -19,6 +19,10 @@ const start0 = new Date();
 let kalMonat = start0.getMonth();
 let kalJahr = start0.getFullYear();
 let kalTag = new Date(start0.getFullYear(), start0.getMonth(), start0.getDate(), 12);
+const offeneMonate = new Set([start0.getMonth()]);   // aufgeklappte Monate im Reiter Aufgaben
+let editId = null;                                    // Tagebucheintrag, der gerade bearbeitet wird
+let entwurf = '';                                     // noch nicht gespeicherter neuer Eintrag
+let zumMonatScrollen = false;
 
 const $view = document.getElementById('view');
 const $titel = document.getElementById('titel');
@@ -29,6 +33,7 @@ const $untertitel = document.getElementById('untertitel');
 function migrieren() {
   store.erledigt ||= {};
   store.profil ||= { name: '' };
+  store.tagebuch ||= [];
   const d = store.daten;
   d.wunschzettel ||= [];
   d.projekte ||= [];
@@ -44,7 +49,7 @@ async function laden() {
     if (raw) { store = JSON.parse(raw); migrieren(); speichern(); return; }
   } catch (e) { /* kaputte Daten: neu laden */ }
   const res = await fetch('data/startdaten.json');
-  store = { daten: await res.json(), erledigt: {}, profil: { name: '' } };
+  store = { daten: await res.json(), erledigt: {}, profil: { name: '' }, tagebuch: [] };
   migrieren();
   speichern();
 }
@@ -69,7 +74,7 @@ function aufgabeKarte(t, jahr, modus) {
   const key = taskKey(t, jahr);
   const fertig = !!store.erledigt[key];
   const info = tl(t.taetigkeit);
-  const wann = modus === 'bald' ? `ab ${slotLabel(parseSlot(t.von))}` : `bis ${slotLabel(parseSlot(t.bis))}`;
+  const wann = modus === 'monat' ? fensterLabel(t) : modus === 'bald' ? `ab ${slotLabel(parseSlot(t.von))}` : `bis ${slotLabel(parseSlot(t.bis))}`;
   const quelle = t.quelle === 'saatgut' ? '<span class="chip">Saatbeutel</span>' : '';
   return `<li class="aufgabe${fertig ? ' erledigt' : ''}${t.art === 'pflege' ? ' optional' : ''}">
     <button class="haken" data-action="toggle" data-key="${esc(key)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Als offen markieren' : 'Als erledigt markieren'}"></button>
@@ -81,27 +86,42 @@ function aufgabeKarte(t, jahr, modus) {
   </li>`;
 }
 
-// ---------- Ansicht: Kalender (Startseite) ----------
+// ---------- Ansicht: Gartentagebuch (Startseite) ----------
+
+function eintragKarte(e) {
+  if (e.id === editId) {
+    return `<li class="eintrag"><textarea class="feld" data-feld="edit" rows="4" maxlength="2000">${esc(e.text)}</textarea>
+      <div class="eintrag-fuss"><button class="textknopf" data-action="eintrag-speichern" data-id="${esc(e.id)}">Speichern</button>
+      <button class="textknopf leise" data-action="eintrag-abbrechen">Abbrechen</button></div></li>`;
+  }
+  const am = datumKey(new Date(e.erstellt));
+  const zeit = am === e.datum
+    ? new Date(e.erstellt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+    : 'nachgetragen';
+  return `<li class="eintrag"><div class="eintrag-text">${esc(e.text)}</div>
+    <div class="eintrag-fuss"><span class="meta">${zeit}</span>
+      <button class="textknopf" data-action="eintrag-edit" data-id="${esc(e.id)}">Bearbeiten</button>
+      <button class="textknopf warn" data-action="eintrag-loeschen" data-id="${esc(e.id)}">Löschen</button></div></li>`;
+}
 
 function viewKalender() {
-  const heute = new Date();
-  const { offset, tage } = monatsraster(kalJahr, kalMonat);
-  const tasks = buildTasks(store.daten);
-  const wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<span>${w}</span>`).join('');
-  const heuteKey = datumKey(heute);
+  const heuteKey = datumKey(new Date());
   const gewaehltKey = datumKey(kalTag);
+  const { offset, tage } = monatsraster(kalJahr, kalMonat);
+  const mitEintrag = new Set(store.tagebuch.map((e) => e.datum));
+  const wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<span>${w}</span>`).join('');
 
   let zellen = '<span class="leerzelle"></span>'.repeat(offset);
   for (let tag = 1; tag <= tage; tag++) {
     const d = new Date(kalJahr, kalMonat, tag, 12);
     const key = datumKey(d);
-    // Punkt, wenn an diesem Tag ein Zeitfenster beginnt (Tag 1, 11 oder 21)
-    const slot = kalMonat * 3 + (tag === 1 ? 0 : tag === 11 ? 1 : tag === 21 ? 2 : -1);
-    const beginnt = slot >= 0 && tasks.some((t) => t.art === 'pflicht' && parseSlot(t.von) === slot);
-    zellen += `<button class="tag${key === heuteKey ? ' heute' : ''}${key === gewaehltKey ? ' gewaehlt' : ''}" data-action="tag" data-datum="${key}" aria-label="${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}">${tag}${beginnt ? '<i class="punkt"></i>' : ''}</button>`;
+    zellen += `<button class="tag${key === heuteKey ? ' heute' : ''}${key === gewaehltKey ? ' gewaehlt' : ''}" data-action="tag" data-datum="${key}" aria-label="${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}">${tag}${mitEintrag.has(key) ? '<i class="punkt"></i>' : ''}</button>`;
   }
 
-  const raster = `<div class="monatsnav">
+  const eintraege = store.tagebuch.filter((e) => e.datum === gewaehltKey).sort((a, b) => a.erstellt.localeCompare(b.erstellt));
+  const tagTitel = kalTag.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  return `<div class="monatsnav">
       <button data-action="monat" data-schritt="-1" aria-label="Vorheriger Monat">‹</button>
       <h2>${MONATE[kalMonat]} ${kalJahr}</h2>
       <button data-action="monat" data-schritt="1" aria-label="Nächster Monat">›</button>
@@ -110,51 +130,42 @@ function viewKalender() {
       <div class="wochentage">${wochentage}</div>
       <div class="tage">${zellen}</div>
     </div>
-    <p class="legende"><i class="punkt"></i> Ein neues Zeitfenster beginnt</p>`;
-
-  // Angaben zum gewählten Tag
-  const slot = todaySlot(kalTag);
-  const aktiv = tasks
-    .filter((t) => t.art !== 'info' && isActive(t, slot))
-    .sort((a, b) => (a.art === 'pflege') - (b.art === 'pflege') || slotsUntilEnd(a, slot) - slotsUntilEnd(b, slot));
-  const blueht = bluetenZeilen(store.daten).filter((z) => z.fenster.some((w) => isActive(w, slot)));
-  const tagTitel = kalTag.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-
-  let tag = `<section class="tagesblatt"><h2>${esc(tagTitel)}</h2>`;
-  tag += aktiv.length
-    ? liste(aktiv.map((t) => aufgabeKarte(t, windowYear(t, kalTag), 'jetzt')))
-    : '<p class="leer">Für diesen Zeitraum steht nichts an.</p>';
-  if (blueht.length) {
-    tag += `<h3 class="abstand">Es blüht</h3><p class="chips">${blueht.map((z) => `<span class="chip gruen">${esc(z.name)}</span>`).join(' ')}</p>`;
-  }
-  tag += '</section>';
-  return raster + tag;
+    <p class="legende"><i class="punkt"></i> Tag mit Eintrag</p>
+    <section class="tagesblatt"><h2>${esc(tagTitel)}</h2>
+      ${eintraege.length ? `<ul class="liste">${eintraege.map(eintragKarte).join('')}</ul>` : '<p class="leer">Noch kein Eintrag für diesen Tag.</p>'}
+      <div class="neu">
+        <textarea class="feld" data-feld="entwurf" rows="3" maxlength="2000" placeholder="Was war im Garten los? Notiz, Beobachtung, Idee …">${esc(entwurf)}</textarea>
+        <button class="knopf" data-action="eintrag-neu">Eintrag speichern</button>
+      </div>
+    </section>`;
 }
 
-// ---------- Ansicht: Aufgaben ----------
+// ---------- Ansicht: Aufgaben (nach Monaten) ----------
 
 function viewAufgaben() {
-  const heute = new Date();
-  const slot = todaySlot(heute);
-  const alle = buildTasks(store.daten).map((t) => ({ ...t, jahr: windowYear(t, heute) }));
-  const fertig = (t) => !!store.erledigt[taskKey(t, t.jahr)];
+  const jahr = new Date().getFullYear();
+  const jetztMonat = new Date().getMonth();
+  const alle = buildTasks(store.daten);
+  let html = '';
+  for (let m = 0; m < 12; m++) {
+    const stichtag = new Date(jahr, m, 15);
+    const imMonat = alle.filter((t) => overlapsMonth(t, m));
+    const beginntHier = (t) => Math.floor(parseSlot(t.von) / 3) === m;
+    const sortieren = (a, b) => (beginntHier(b) - beginntHier(a)) || (parseSlot(a.von) - parseSlot(b.von));
+    const pflicht = imMonat.filter((t) => t.art === 'pflicht').sort(sortieren);
+    const pflege = imMonat.filter((t) => t.art === 'pflege').sort(sortieren);
+    const offen = pflicht.filter((t) => !store.erledigt[taskKey(t, windowYear(t, stichtag))]).length;
+    const karten = (items) => liste(items.map((t) => aufgabeKarte(t, windowYear(t, stichtag), 'monat')));
 
-  const aktiv = alle.filter((t) => t.art === 'pflicht' && isActive(t, slot));
-  const offen = aktiv.filter((t) => !fertig(t)).sort((a, b) => slotsUntilEnd(a, slot) - slotsUntilEnd(b, slot));
-  const erledigt = aktiv.filter(fertig);
-  const bald = alle
-    .filter((t) => t.art === 'pflicht' && !isActive(t, slot) && slotsUntilStart(t, slot) <= 4)
-    .sort((a, b) => slotsUntilStart(a, slot) - slotsUntilStart(b, slot));
-  const pflege = alle.filter((t) => t.art === 'pflege' && isActive(t, slot) && !fertig(t));
+    let meta = pflicht.length ? `${pflicht.length} ${pflicht.length === 1 ? 'Aufgabe' : 'Aufgaben'}${offen < pflicht.length ? `, ${offen} offen` : ''}` : 'keine Aufgaben';
+    if (pflege.length) meta += ` · ${pflege.length} optional`;
+    let inhalt = pflicht.length ? karten(pflicht) : '<p class="leer">In diesem Monat ist nichts Wichtiges zu tun.</p>';
+    if (pflege.length) inhalt += `<h3 class="abstand">Optional</h3>${karten(pflege)}`;
 
-  let html = `<section><h2>Jetzt dran</h2>`;
-  html += offen.length
-    ? liste(offen.map((t) => aufgabeKarte(t, t.jahr, 'jetzt')))
-    : `<p class="leer">Im Moment ist nichts Dringendes offen.</p>`;
-  html += `</section>`;
-  if (bald.length) html += `<section><h2>Beginnt bald</h2>${liste(bald.map((t) => aufgabeKarte(t, t.jahr, 'bald')))}</section>`;
-  if (pflege.length) html += `<section><h2>Optional <span class="klein">Pflege, kein Muss</span></h2>${liste(pflege.map((t) => aufgabeKarte(t, t.jahr, 'jetzt')))}</section>`;
-  if (erledigt.length) html += `<details class="erledigt-box"><summary><span class="st">Erledigt (${erledigt.length})</span></summary>${liste(erledigt.map((t) => aufgabeKarte(t, t.jahr, 'jetzt')))}</details>`;
+    html += `<details class="karte monat" id="monat-${m}" data-monat="${m}"${offeneMonate.has(m) ? ' open' : ''}>
+      <summary><span class="st"><span class="karten-titel">${MONATE[m]}${m === jetztMonat ? ' <span class="chip gruen">jetzt</span>' : ''}</span><span class="meta">${esc(meta)}</span></span></summary>
+      <div class="monat-inhalt">${inhalt}</div></details>`;
+  }
   return html;
 }
 
@@ -306,6 +317,10 @@ function render() {
   $view.innerHTML = ansicht();
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   document.getElementById('profil-knopf').setAttribute('aria-current', tab === 'profil' ? 'page' : 'false');
+  if (zumMonatScrollen && tab === 'aufgaben') {
+    zumMonatScrollen = false;
+    document.getElementById(`monat-${new Date().getMonth()}`)?.scrollIntoView({ block: 'start' });
+  }
 }
 
 function exportieren() {
@@ -320,11 +335,10 @@ function exportieren() {
 }
 
 async function zuruecksetzen() {
-  if (!confirm('Alle Änderungen gehen verloren und die Startdaten werden neu geladen. Fortfahren?')) return;
-  const name = store.profil.name;
-  localStorage.removeItem(KEY);
-  await laden();
-  store.profil.name = name;
+  if (!confirm('Pflanzen, Saatgut und Zeitfenster gehen auf die Startdaten zurück. Tagebuch, Häkchen und dein Name bleiben erhalten. Fortfahren?')) return;
+  const res = await fetch('data/startdaten.json');
+  store.daten = await res.json();
+  migrieren();
   speichern();
   render();
 }
@@ -394,7 +408,7 @@ $app.addEventListener('click', async (e) => {
   if (e.target.closest('.griff')) { e.preventDefault(); return; }   // Griff soll die Karte nicht auf- oder zuklappen
   const el = e.target.closest('[data-action], [data-tab]');
   if (!el) return;
-  if (el.dataset.tab) { tab = el.dataset.tab; sessionStorage.setItem('tab', tab); render(); window.scrollTo(0, 0); return; }
+  if (el.dataset.tab) { tab = el.dataset.tab; sessionStorage.setItem('tab', tab); zumMonatScrollen = tab === 'aufgaben'; window.scrollTo(0, 0); render(); return; }
   switch (el.dataset.action) {
     case 'toggle': {
       const k = el.dataset.key;
@@ -408,10 +422,47 @@ $app.addEventListener('click', async (e) => {
       if (kalMonat > 11) { kalMonat = 0; kalJahr++; }
       render(); break;
     }
+    case 'eintrag-neu': {
+      const feld = document.querySelector('[data-feld="entwurf"]');
+      const text = (feld ? feld.value : entwurf).trim();
+      if (!text) { feld?.focus(); break; }
+      store.tagebuch.push({ id: `t-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, datum: datumKey(kalTag), text, erstellt: new Date().toISOString() });
+      entwurf = '';
+      speichern(); render(); break;
+    }
+    case 'eintrag-edit': editId = el.dataset.id; render(); break;
+    case 'eintrag-abbrechen': editId = null; render(); break;
+    case 'eintrag-speichern': {
+      const feld = document.querySelector('[data-feld="edit"]');
+      const text = feld ? feld.value.trim() : '';
+      const eintrag = store.tagebuch.find((x) => x.id === el.dataset.id);
+      if (!text) { feld?.focus(); break; }
+      if (eintrag) eintrag.text = text;
+      editId = null;
+      speichern(); render(); break;
+    }
+    case 'eintrag-loeschen':
+      if (confirm('Diesen Eintrag löschen?')) {
+        store.tagebuch = store.tagebuch.filter((x) => x.id !== el.dataset.id);
+        speichern(); render();
+      }
+      break;
     case 'export': exportieren(); break;
     case 'reset': await zuruecksetzen(); break;
   }
 });
+
+$app.addEventListener('input', (e) => {
+  if (e.target.matches('[data-feld="entwurf"]')) entwurf = e.target.value;
+});
+
+// Aufgeklappte Monate merken, damit sie nach dem Abhaken offen bleiben
+$app.addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d.classList || !d.classList.contains('monat')) return;
+  const m = Number(d.dataset.monat);
+  if (d.open) offeneMonate.add(m); else offeneMonate.delete(m);
+}, true);
 
 $app.addEventListener('change', (e) => {
   if (e.target.matches('[data-feld="name"]')) {
