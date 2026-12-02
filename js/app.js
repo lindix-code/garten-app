@@ -3,12 +3,13 @@ import {
   slotLabel, fensterLabel, todaySlot, isActive,
   overlapsMonth, windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
   bluetenZeilen, bluetenLuecken, naechsteSaat,
-  KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung, slug, eindeutigeId,
+  KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung, slug, eindeutigeId, jahreszeit,
 } from './logic.js';
 import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDataUrl, ausDataUrl } from './fotos.js';
+import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -403,6 +404,22 @@ function render() {
   document.querySelectorAll('#tabs button').forEach((b) => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
   document.getElementById('profil-knopf').setAttribute('aria-current', tab === 'profil' ? 'page' : 'false');
   fotosLaden($view, viewUrls);
+  jahreszeitAnwenden(heute);
+}
+
+let letzteSaison = '';
+function jahreszeitAnwenden(heute) {
+  const saison = jahreszeit(heute);
+  const $deko = document.getElementById('deko');
+  if (saison !== letzteSaison) {
+    letzteSaison = saison;
+    document.documentElement.dataset.saison = saison;
+    $deko.innerHTML = deko(saison);
+    $deko.classList.toggle('fallend', saison === 'winter');
+    const dunkel = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (!dunkel) document.querySelector('meta[name="theme-color"]').setAttribute('content', themeFarbe(saison));
+  }
+  document.body.classList.toggle('mit-deko', tab === 'kalender');
 }
 
 function schliesseSheet() {

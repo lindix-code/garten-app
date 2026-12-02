@@ -222,3 +222,20 @@ details.monat { scroll-margin-top: 10px; }
 .foto-knopf { cursor: pointer; margin-right: auto; }
 .neu-zeile { display: flex; }
 img.gross { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: var(--linie); }
+
+/* Jahreszeiten (nur im hellen Modus) */
+@media (prefers-color-scheme: light) {
+  [data-saison="fruehling"] { --bg:#e6f5dc; --karte:#ffffff; --text:#243d1c; --leise:#587050; --linie:#cde3c0; --gruen:#3f8a2e; --gruen-hell:#cbe9b8; }
+  [data-saison="sommer"] { --bg:#86be78; --karte:#f5faf0; --text:#10300f; --leise:#3a5a37; --linie:#6aa45c; --gruen:#2a7227; --gruen-hell:#6fb361; --terra:#b83a1f; }
+  [data-saison="herbst"] { --bg:#f6e3c8; --karte:#fff8ec; --text:#4a2a12; --leise:#7a5a3a; --linie:#e2c9a3; --gruen:#a84b1a; --gruen-hell:#f0cda0; --terra:#8a3d15; }
+  [data-saison="winter"] { --bg:#e3edf7; --karte:#f7fafd; --text:#1f3550; --leise:#587492; --linie:#c7d8e8; --gruen:#3b6f9c; --gruen-hell:#cfe0f0; }
+}
+
+/* Hintergrund-Dekoration der Startseite */
+#deko { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: none; }
+body.mit-deko #deko { display: block; }
+#deko svg { position: absolute; }
+#deko.fallend svg { top: -30px; animation: fallen linear infinite; }
+@keyframes fallen { to { transform: translateY(115vh) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { #deko.fallend svg { animation: none; top: 20%; } }
+#app { position: relative; z-index: 1; }

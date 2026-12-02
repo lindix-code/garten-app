@@ -145,3 +145,12 @@ test('kategorieFuer: Typ Baum', async () => {
   const L = await import('../js/logic.js');
   assert.equal(L.kategorieFuer({ id: 'x', typ: 'Baum' }), 'baeume');
 });
+
+test('jahreszeit nach Monat', async () => {
+  const L = await import('../js/logic.js');
+  assert.equal(L.jahreszeit(new Date(2026, 2, 1)), 'fruehling');
+  assert.equal(L.jahreszeit(new Date(2026, 7, 31)), 'sommer');
+  assert.equal(L.jahreszeit(new Date(2026, 10, 30)), 'herbst');
+  assert.equal(L.jahreszeit(new Date(2026, 11, 2)), 'winter');
+  assert.equal(L.jahreszeit(new Date(2027, 1, 28)), 'winter');
+});

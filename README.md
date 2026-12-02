@@ -43,3 +43,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Bearbeiten: Pflanzen, Saatgut, Wunschzettel, eigene Aufgaben und Zeitfenster pro Pflanzenart.
 - Tagebuch: automatische Einträge beim Abhaken, Fotos pro Eintrag.
 - Sicherung inkl. Fotos exportieren und einspielen (Profil).
+
+## Version 0.5.0
+- Jahreszeiten-Farben (Frühling hellgrün, Sommer kräftiges Grün, Herbst, Winter) nach Datum, nur im hellen Modus.
+- Startseite mit Dekoration: Blüten und Blätter liegen still, Schneeflocken fallen.

@@ -220,3 +220,12 @@ export function eindeutigeId(basis, liste) {
   while (belegt.has(`${basis}-${n}`)) n++;
   return `${basis}-${n}`;
 }
+
+// Jahreszeit nach Kalendermonat: Mär–Mai Frühling, Jun–Aug Sommer, Sep–Nov Herbst, sonst Winter
+export function jahreszeit(date) {
+  const m = date.getMonth();
+  if (m >= 2 && m <= 4) return 'fruehling';
+  if (m >= 5 && m <= 7) return 'sommer';
+  if (m >= 8 && m <= 10) return 'herbst';
+  return 'winter';
+}
