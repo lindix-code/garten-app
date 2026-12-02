@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.1';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -415,7 +415,6 @@ function jahreszeitAnwenden(heute) {
     letzteSaison = saison;
     document.documentElement.dataset.saison = saison;
     $deko.innerHTML = deko(saison);
-    $deko.classList.toggle('fallend', saison === 'winter');
     const dunkel = window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (!dunkel) document.querySelector('meta[name="theme-color"]').setAttribute('content', themeFarbe(saison));
   }
@@ -470,7 +469,7 @@ function zeigeGartenpflanzeForm(id) {
   zeigeForm({
     titel: gp ? `${art ? art.name : 'Pflanze'} bearbeiten` : 'Pflanze hinzufügen',
     felder: [
-      ...(gp ? [] : artFelder()),
+      ...(gp ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : artFelder()),
       { name: 'kategorie', label: 'Gruppe im Garten', typ: 'select', wert: gp ? gp.kategorie : '', optionen: kategorieOptionen(!gp) },
       { name: 'notiz', label: 'Notiz (z. B. Farbe, Standort)', typ: 'text', wert: gp ? gp.notiz || '' : '' },
       { name: 'anzahl', label: 'Anzahl', typ: 'zahl', wert: gp && gp.anzahl ? gp.anzahl : '' },
@@ -479,6 +478,7 @@ function zeigeGartenpflanzeForm(id) {
     loeschen: gp ? { text: 'Aus dem Garten entfernen', aktion: () => { store.daten.gartenpflanzen = store.daten.gartenpflanzen.filter((g) => g.id !== id); } } : null,
     onSave: (w) => {
       if (gp) {
+        if (art && w.artName.trim()) art.name = w.artName.trim();
         Object.assign(gp, { kategorie: w.kategorie || gp.kategorie, notiz: w.notiz.trim(), anzahl: zahlOderNull(w.anzahl), bereich: w.bereich || null });
         return null;
       }
@@ -498,7 +498,7 @@ function zeigeSaatgutForm(id) {
   zeigeForm({
     titel: sg ? `${art ? art.name : 'Saatgut'} bearbeiten` : 'Saatgut hinzufügen',
     felder: [
-      ...(sg ? [] : artFelder()),
+      ...(sg ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : artFelder()),
       { name: 'sorte', label: 'Sorte', typ: 'text', wert: sg ? sg.sorte || '' : '' },
       { name: 'menge', label: 'Menge (z. B. 1 Tüte, ca. 30 Samen)', typ: 'text', wert: sg ? sg.menge || '' : '' },
       { name: 'haltbar', label: 'Haltbar bis (z. B. 2028)', typ: 'text', wert: sg ? sg.haltbar_bis || '' : '' },
@@ -507,7 +507,7 @@ function zeigeSaatgutForm(id) {
     loeschen: sg ? { text: 'Aus dem Saatbeutel entfernen', aktion: () => { store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== id); } } : null,
     onSave: (w) => {
       const felder = { sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, status: w.status };
-      if (sg) { Object.assign(sg, felder); return null; }
+      if (sg) { if (art && w.artName.trim()) art.name = w.artName.trim(); Object.assign(sg, felder); return null; }
       const r = artAufloesen(w);
       if (r.fehler) return r;
       store.daten.saatgut.push({ id: `sg-${zufall()}`, art: r.artId, ...felder });

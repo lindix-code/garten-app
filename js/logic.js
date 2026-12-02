@@ -130,7 +130,9 @@ export function bluetenZeilen(daten) {
     const fenster = art.zeitfenster.filter((w) => w.taetigkeit === 'bluete');
     if (fenster.length) zeilen.push({ id: gp.id, name: art.name, notiz: gp.notiz || '', fenster });
   }
-  return zeilen;
+  // nach Blühbeginn im Jahr sortieren (früheste Blüte zuerst)
+  const beginn = (z) => Math.min(...z.fenster.map((w) => parseSlot(w.von)));
+  return zeilen.sort((a, b) => beginn(a) - beginn(b) || a.name.localeCompare(b.name, 'de'));
 }
 
 // Monate (0-11), in denen keine Pflanze blüht

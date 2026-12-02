@@ -1,4 +1,4 @@
-// Dekoration im Hintergrund der Startseite: Blüten (Frühling, Sommer) und Blätter (Herbst) liegen still, Schneeflocken im Winter fallen.
+// Dekoration im Hintergrund der Startseite: Blüten (Frühling, Sommer) und Blätter (Herbst) liegen still, einzelne Schneeflocken im Winter; alles steht still.
 const FARBEN = {
   fruehling: { art: 'zart', farben: ['#EBC4D3', '#FFFFFF', '#E4D9F3', '#F3E2B0'], theme: '#E6F5DC' },
   sommer: { art: 'blume', farben: ['#E8362F', '#FF8A1F', '#FFFFFF', '#FF5FA2'], theme: '#86BE78' },
@@ -21,13 +21,12 @@ function form(art, c, s) {
 export function deko(saison) {
   const { art, farben } = FARBEN[saison];
   let html = '';
-  for (let j = 0; j < 40; j++) {
+  const anzahl = art === 'flocke' ? 9 : 40;
+  for (let j = 0; j < anzahl; j++) {
     const c = farben[j % 4];
     const groesse = (art === 'zart' ? 20 : 24) + ((j * 7) % (art === 'zart' ? 14 : 20));
     const links = (j * 37) % 94;
-    const stil = art === 'flocke'
-      ? `left:${links}%;animation-duration:${8 + ((j * 3) % 8)}s;animation-delay:${-((j * 5) % 14)}s`
-      : `left:${links}%;top:${2 + ((j * 29) % 94)}%;transform:rotate(${(j * 47) % 360}deg)`;
+    const stil = `left:${links}%;top:${2 + ((j * 29) % 94)}%;transform:rotate(${(j * 47) % 360}deg)`;
     html += form(art, c, groesse).replace('<svg', `<svg style="${stil}"`);
   }
   return html;
