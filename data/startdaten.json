@@ -1,0 +1,1032 @@
+{
+  "version": 1,
+  "stand": "2026-12-02",
+  "bereiche": [
+    {
+      "id": "hochbeete",
+      "name": "Hochbeete",
+      "typ": "beet"
+    },
+    {
+      "id": "gemuesebeet",
+      "name": "Beet (wird neu angelegt)",
+      "typ": "beet"
+    },
+    {
+      "id": "blumenbeete",
+      "name": "Blumenbeete",
+      "typ": "beet"
+    },
+    {
+      "id": "kuebel",
+      "name": "Kübel",
+      "typ": "kuebel"
+    },
+    {
+      "id": "obstbaeume",
+      "name": "Obst- und Ziergehölze",
+      "typ": "baeume"
+    },
+    {
+      "id": "rasen",
+      "name": "Rasen",
+      "typ": "rasen"
+    },
+    {
+      "id": "tomatenhaus",
+      "name": "Tomatenhaus (geplant)",
+      "typ": "bauwerk"
+    }
+  ],
+  "pflanzenarten": [
+    {
+      "id": "tulpe",
+      "name": "Tulpe",
+      "typ": "Zwiebelblume",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "stecken",
+          "von": "10-A",
+          "bis": "11-E",
+          "art": "pflicht",
+          "hinweis": "Zwiebeln im Herbst stecken"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "04-M",
+          "bis": "05-M",
+          "art": "info",
+          "hinweis": "Laub nach der Blüte stehen lassen"
+        }
+      ]
+    },
+    {
+      "id": "narzisse",
+      "name": "Narzisse / Osterglocke",
+      "typ": "Zwiebelblume",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "stecken",
+          "von": "09-A",
+          "bis": "10-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "03-A",
+          "bis": "04-E",
+          "art": "info",
+          "hinweis": "Laub mindestens 6 Wochen nach der Blüte stehen lassen"
+        }
+      ]
+    },
+    {
+      "id": "krokus",
+      "name": "Krokus",
+      "typ": "Zwiebelblume",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "stecken",
+          "von": "09-A",
+          "bis": "10-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "02-M",
+          "bis": "03-E",
+          "art": "info"
+        }
+      ]
+    },
+    {
+      "id": "zwiebelblume-unbekannt",
+      "name": "Zwiebelblume (Name unbekannt)",
+      "typ": "Zwiebelblume",
+      "geprueft": false,
+      "zeitfenster": [],
+      "notiz": "Im Frühjahr Foto machen und bestimmen, dann Zeitfenster nachtragen."
+    },
+    {
+      "id": "schluesselblume",
+      "name": "Schlüsselblume",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "03-A",
+          "bis": "05-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "teilen",
+          "von": "05-E",
+          "bis": "06-E",
+          "art": "pflicht",
+          "hinweis": "nach der Blüte teilen"
+        }
+      ]
+    },
+    {
+      "id": "primel",
+      "name": "Primel",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "02-M",
+          "bis": "04-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "teilen",
+          "von": "05-E",
+          "bis": "06-E",
+          "art": "pflicht",
+          "hinweis": "nach der Blüte teilen"
+        }
+      ]
+    },
+    {
+      "id": "schwertlilie",
+      "name": "Schwertlilie",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "05-M",
+          "bis": "06-M",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "teilen",
+          "von": "07-A",
+          "bis": "08-E",
+          "art": "pflicht",
+          "hinweis": "Rhizome teilen und flach wieder einsetzen"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "10-A",
+          "bis": "11-E",
+          "art": "pflicht",
+          "hinweis": "Laub kürzen"
+        }
+      ]
+    },
+    {
+      "id": "rose",
+      "name": "Rose",
+      "typ": "Strauch",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "schneiden",
+          "von": "03-A",
+          "bis": "04-E",
+          "art": "pflicht",
+          "hinweis": "Frühjahrsrückschnitt"
+        },
+        {
+          "taetigkeit": "duengen",
+          "von": "04-A",
+          "bis": "04-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "duengen",
+          "von": "06-A",
+          "bis": "06-E",
+          "art": "pflicht",
+          "hinweis": "nach der ersten Blüte"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "06-A",
+          "bis": "10-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "winterschutz",
+          "von": "11-A",
+          "bis": "11-E",
+          "art": "pflicht",
+          "hinweis": "Kübel schützen (Vlies, an die Hauswand), bis zum Frühjahr lassen"
+        }
+      ]
+    },
+    {
+      "id": "gartenhibiskus",
+      "name": "Garten-Eibisch (Hibiscus syriacus)",
+      "typ": "Strauch",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "schneiden",
+          "von": "03-A",
+          "bis": "04-E",
+          "art": "pflicht",
+          "hinweis": "treibt spät aus (erst ab Mai), nicht zu früh abschreiben"
+        },
+        {
+          "taetigkeit": "duengen",
+          "von": "04-A",
+          "bis": "07-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "07-A",
+          "bis": "09-E",
+          "art": "info"
+        }
+      ]
+    },
+    {
+      "id": "fette-henne",
+      "name": "Fette Henne",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "schneiden",
+          "von": "02-A",
+          "bis": "03-E",
+          "art": "pflicht",
+          "hinweis": "Samenstände bis dahin als Winterdeko stehen lassen"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "08-A",
+          "bis": "10-E",
+          "art": "info"
+        }
+      ]
+    },
+    {
+      "id": "baldrian",
+      "name": "Baldrian",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "06-A",
+          "bis": "08-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "08-A",
+          "bis": "09-E",
+          "art": "pflicht",
+          "hinweis": "Verblühtes abschneiden, sonst sät er sich aus"
+        }
+      ]
+    },
+    {
+      "id": "pfingstrose",
+      "name": "Pfingstrose",
+      "typ": "Staude",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "duengen",
+          "von": "03-A",
+          "bis": "04-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "05-A",
+          "bis": "06-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "10-A",
+          "bis": "11-E",
+          "art": "pflicht",
+          "hinweis": "Laub bodennah kürzen"
+        },
+        {
+          "taetigkeit": "winterschutz",
+          "von": "11-A",
+          "bis": "02-E",
+          "art": "pflicht",
+          "hinweis": "Kübel schützen"
+        }
+      ]
+    },
+    {
+      "id": "zierkirsche",
+      "name": "Zierkirsche",
+      "typ": "Baum",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "04-A",
+          "bis": "04-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "05-A",
+          "bis": "08-E",
+          "art": "pflege",
+          "hinweis": "nur wenn nötig, nach der Blüte oder im Sommer, nicht im Winter"
+        }
+      ]
+    },
+    {
+      "id": "flieder",
+      "name": "Flieder",
+      "typ": "Strauch",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "05-A",
+          "bis": "05-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "06-A",
+          "bis": "06-E",
+          "art": "pflicht",
+          "hinweis": "direkt nach der Blüte"
+        }
+      ]
+    },
+    {
+      "id": "erdbeere",
+      "name": "Erdbeere",
+      "typ": "Obst",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "duengen",
+          "von": "03-A",
+          "bis": "03-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "04-A",
+          "bis": "05-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "06-A",
+          "bis": "07-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "07-E",
+          "bis": "08-E",
+          "art": "pflicht",
+          "hinweis": "nach der Ernte Laub kürzen, Ausläufer entfernen"
+        }
+      ]
+    },
+    {
+      "id": "himbeere-sommer",
+      "name": "Himbeere (Sommersorte)",
+      "typ": "Obst",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "duengen",
+          "von": "03-A",
+          "bis": "04-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "05-A",
+          "bis": "06-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "06-A",
+          "bis": "07-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "07-E",
+          "bis": "08-E",
+          "art": "pflicht",
+          "hinweis": "abgetragene Ruten bodennah entfernen, junge Ruten aufbinden"
+        }
+      ]
+    },
+    {
+      "id": "apfel",
+      "name": "Apfelbaum",
+      "typ": "Obst",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "schneiden",
+          "von": "01-A",
+          "bis": "02-E",
+          "art": "pflicht",
+          "hinweis": "Winterschnitt bei frostfreiem Wetter"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "04-M",
+          "bis": "05-M",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "08-A",
+          "bis": "10-E",
+          "art": "pflicht",
+          "hinweis": "je nach Sorte"
+        }
+      ]
+    },
+    {
+      "id": "holunder",
+      "name": "Holunder",
+      "typ": "Obst",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "schneiden",
+          "von": "01-A",
+          "bis": "02-E",
+          "art": "pflicht",
+          "hinweis": "auslichten"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "05-E",
+          "bis": "06-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "08-A",
+          "bis": "09-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "walnuss",
+      "name": "Walnussbaum",
+      "typ": "Obst",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "bluete",
+          "von": "04-A",
+          "bis": "05-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "schneiden",
+          "von": "07-A",
+          "bis": "08-E",
+          "art": "pflege",
+          "hinweis": "nur wenn nötig, im Hochsommer (im Frühjahr blutet er)"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "09-E",
+          "bis": "10-E",
+          "art": "pflicht",
+          "hinweis": "Nüsse sammeln und trocknen"
+        }
+      ]
+    },
+    {
+      "id": "kuerbis",
+      "name": "Kürbis",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorziehen",
+          "von": "04-M",
+          "bis": "05-A",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "auspflanzen",
+          "von": "05-M",
+          "bis": "06-A",
+          "art": "pflicht",
+          "hinweis": "erst nach den Eisheiligen"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "07-A",
+          "bis": "09-A",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "09-A",
+          "bis": "10-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "bohne",
+      "name": "Bohne",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorbereiten",
+          "von": "05-A",
+          "bis": "05-E",
+          "art": "pflicht",
+          "hinweis": "Stangen aufstellen"
+        },
+        {
+          "taetigkeit": "aussaeen",
+          "von": "05-M",
+          "bis": "07-A",
+          "art": "pflicht",
+          "hinweis": "frostempfindlich, Direktsaat"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "06-A",
+          "bis": "08-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "07-A",
+          "bis": "09-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "zuckerschotenbohne",
+      "name": "Zuckerschoten-Bohne",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorbereiten",
+          "von": "05-A",
+          "bis": "05-E",
+          "art": "pflicht",
+          "hinweis": "Stangen aufstellen"
+        },
+        {
+          "taetigkeit": "aussaeen",
+          "von": "05-M",
+          "bis": "07-A",
+          "art": "pflicht",
+          "hinweis": "Packung prüfen"
+        },
+        {
+          "taetigkeit": "bluete",
+          "von": "06-A",
+          "bis": "08-E",
+          "art": "info"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "07-A",
+          "bis": "09-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "zucchini",
+      "name": "Zucchini",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorziehen",
+          "von": "04-M",
+          "bis": "05-A",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "auspflanzen",
+          "von": "05-M",
+          "bis": "06-A",
+          "art": "pflicht",
+          "hinweis": "erst nach den Eisheiligen"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "07-A",
+          "bis": "10-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "cocktailtomate",
+      "name": "Cocktailtomate",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorziehen",
+          "von": "02-E",
+          "bis": "03-E",
+          "art": "pflicht",
+          "hinweis": "hell und kühl"
+        },
+        {
+          "taetigkeit": "pikieren",
+          "von": "03-M",
+          "bis": "04-A",
+          "art": "pflicht",
+          "hinweis": "2-3 Wochen nach der Keimung"
+        },
+        {
+          "taetigkeit": "auspflanzen",
+          "von": "05-M",
+          "bis": "06-A",
+          "art": "pflicht",
+          "hinweis": "ins Tomatenhaus, nach den Eisheiligen"
+        },
+        {
+          "taetigkeit": "ausgeizen",
+          "von": "06-A",
+          "bis": "09-E",
+          "art": "pflicht",
+          "hinweis": "und wöchentlich düngen"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "07-A",
+          "bis": "10-E",
+          "art": "pflicht"
+        }
+      ]
+    },
+    {
+      "id": "knoblauch",
+      "name": "Knoblauch",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "stecken",
+          "von": "10-A",
+          "bis": "11-E",
+          "art": "pflicht",
+          "hinweis": "Herbststecken, nur bei frostfreiem Boden"
+        },
+        {
+          "taetigkeit": "stecken",
+          "von": "02-A",
+          "bis": "03-E",
+          "art": "pflicht",
+          "hinweis": "Frühjahrsstecken"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "06-E",
+          "bis": "07-E",
+          "art": "pflicht",
+          "hinweis": "wenn die Blätter zur Hälfte gelb sind"
+        }
+      ]
+    },
+    {
+      "id": "kartoffel",
+      "name": "Kartoffel",
+      "typ": "Gemüse",
+      "geprueft": false,
+      "zeitfenster": [
+        {
+          "taetigkeit": "vorkeimen",
+          "von": "02-E",
+          "bis": "03-E",
+          "art": "pflicht",
+          "hinweis": "hell und kühl, 4-6 Wochen"
+        },
+        {
+          "taetigkeit": "stecken",
+          "von": "04-M",
+          "bis": "04-E",
+          "art": "pflicht",
+          "hinweis": "legen, Boden mindestens 8 Grad"
+        },
+        {
+          "taetigkeit": "anhaeufeln",
+          "von": "05-A",
+          "bis": "06-E",
+          "art": "pflicht"
+        },
+        {
+          "taetigkeit": "ernten",
+          "von": "07-A",
+          "bis": "10-E",
+          "art": "pflicht",
+          "hinweis": "Frühkartoffeln Juli, Lagerkartoffeln Sep-Okt"
+        }
+      ]
+    }
+  ],
+  "pflege": [
+    {
+      "id": "rasen-beluften",
+      "name": "Rasen belüften",
+      "bereich": "rasen",
+      "art": "pflege",
+      "fenster": [
+        {
+          "von": "04-A",
+          "bis": "05-E"
+        },
+        {
+          "von": "09-A",
+          "bis": "09-E"
+        }
+      ]
+    },
+    {
+      "id": "rasen-duengen",
+      "name": "Rasen düngen",
+      "bereich": "rasen",
+      "art": "pflege",
+      "fenster": [
+        {
+          "von": "04-A",
+          "bis": "05-E"
+        },
+        {
+          "von": "09-A",
+          "bis": "09-E"
+        }
+      ]
+    },
+    {
+      "id": "unkraut-jaeten",
+      "name": "Unkraut jäten",
+      "bereich": null,
+      "art": "pflege",
+      "fenster": [
+        {
+          "von": "04-A",
+          "bis": "09-E"
+        }
+      ]
+    },
+    {
+      "id": "garten-winterfest",
+      "name": "Garten winterfest machen",
+      "bereich": null,
+      "art": "pflege",
+      "fenster": [
+        {
+          "von": "10-A",
+          "bis": "11-E"
+        }
+      ]
+    },
+    {
+      "id": "voegel-fuettern",
+      "name": "Vögel füttern",
+      "bereich": null,
+      "art": "pflege",
+      "fenster": [
+        {
+          "von": "11-A",
+          "bis": "02-E"
+        }
+      ]
+    }
+  ],
+  "gartenpflanzen": [
+    {
+      "id": "gp-tulpen",
+      "art": "tulpe",
+      "bereich": null,
+      "anzahl": null,
+      "notiz": "bunt gemischt, holländisch"
+    },
+    {
+      "id": "gp-narzissen",
+      "art": "narzisse",
+      "bereich": null,
+      "anzahl": null,
+      "notiz": "Narzissen und Osterglocken"
+    },
+    {
+      "id": "gp-krokusse",
+      "art": "krokus",
+      "bereich": null,
+      "anzahl": null,
+      "notiz": "lila"
+    },
+    {
+      "id": "gp-zwiebelblume",
+      "art": "zwiebelblume-unbekannt",
+      "bereich": null,
+      "anzahl": null,
+      "notiz": "Name unbekannt"
+    },
+    {
+      "id": "gp-schluesselblumen",
+      "art": "schluesselblume",
+      "bereich": null,
+      "anzahl": null,
+      "notiz": "gelb und rot"
+    },
+    {
+      "id": "gp-primeln",
+      "art": "primel",
+      "bereich": null,
+      "anzahl": null
+    },
+    {
+      "id": "gp-schwertlilien",
+      "art": "schwertlilie",
+      "bereich": "blumenbeete",
+      "anzahl": null,
+      "notiz": "im Beet"
+    },
+    {
+      "id": "gp-rose",
+      "art": "rose",
+      "bereich": "kuebel",
+      "anzahl": 1,
+      "notiz": "kleiner Kübel"
+    },
+    {
+      "id": "gp-hibiskus",
+      "art": "gartenhibiskus",
+      "bereich": null,
+      "anzahl": 1,
+      "notiz": "Garten-Eibisch, blüht weiß"
+    },
+    {
+      "id": "gp-fette-henne",
+      "art": "fette-henne",
+      "bereich": "blumenbeete",
+      "anzahl": null,
+      "notiz": "im Beet"
+    },
+    {
+      "id": "gp-baldrian",
+      "art": "baldrian",
+      "bereich": "blumenbeete",
+      "anzahl": null,
+      "notiz": "im Beet"
+    },
+    {
+      "id": "gp-pfingstrosen",
+      "art": "pfingstrose",
+      "bereich": "kuebel",
+      "anzahl": null,
+      "notiz": "im Kübel"
+    },
+    {
+      "id": "gp-zierkirsche",
+      "art": "zierkirsche",
+      "bereich": "obstbaeume",
+      "anzahl": 1,
+      "notiz": "Kirschbaum (Zier)"
+    },
+    {
+      "id": "gp-flieder",
+      "art": "flieder",
+      "bereich": "obstbaeume",
+      "anzahl": 1,
+      "notiz": "Fliederbaum"
+    },
+    {
+      "id": "gp-erdbeeren",
+      "art": "erdbeere",
+      "bereich": "hochbeete",
+      "anzahl": null
+    },
+    {
+      "id": "gp-himbeeren",
+      "art": "himbeere-sommer",
+      "bereich": "gemuesebeet",
+      "anzahl": null,
+      "notiz": "im Beet, Sommersorte"
+    },
+    {
+      "id": "gp-apfel",
+      "art": "apfel",
+      "bereich": "obstbaeume",
+      "anzahl": 1
+    },
+    {
+      "id": "gp-holunder",
+      "art": "holunder",
+      "bereich": "obstbaeume",
+      "anzahl": 1
+    },
+    {
+      "id": "gp-walnuss",
+      "art": "walnuss",
+      "bereich": "obstbaeume",
+      "anzahl": 1
+    }
+  ],
+  "saatgut": [
+    {
+      "id": "sg-kuerbiskerne",
+      "art": "kuerbis",
+      "sorte": null,
+      "menge": null,
+      "haltbar_bis": null,
+      "status": "im_beutel"
+    },
+    {
+      "id": "sg-bohnen",
+      "art": "bohne",
+      "sorte": null,
+      "menge": null,
+      "haltbar_bis": null,
+      "status": "im_beutel"
+    },
+    {
+      "id": "sg-zuckerschoten",
+      "art": "zuckerschotenbohne",
+      "sorte": null,
+      "menge": null,
+      "haltbar_bis": null,
+      "status": "im_beutel"
+    }
+  ],
+  "wunschzettel": [
+    {
+      "id": "w-zucchini",
+      "art": "zucchini",
+      "jahr": 2027,
+      "status": "wunsch"
+    },
+    {
+      "id": "w-cocktailtomaten",
+      "art": "cocktailtomate",
+      "jahr": 2027,
+      "status": "wunsch",
+      "notiz": "fürs Tomatenhaus"
+    },
+    {
+      "id": "w-kuerbis",
+      "art": "kuerbis",
+      "jahr": 2027,
+      "status": "wunsch"
+    },
+    {
+      "id": "w-knoblauch",
+      "art": "knoblauch",
+      "jahr": 2027,
+      "status": "wunsch"
+    },
+    {
+      "id": "w-kartoffeln",
+      "art": "kartoffel",
+      "jahr": 2027,
+      "status": "wunsch"
+    }
+  ],
+  "projekte": [
+    {
+      "id": "pr-beet-neu",
+      "name": "Beet neu anlegen",
+      "bereich": "gemuesebeet",
+      "ziel": null,
+      "schritte": [
+        "Umgraben",
+        "Stangen aufstellen"
+      ]
+    },
+    {
+      "id": "pr-tomatenhaus",
+      "name": "Tomatenhaus bauen",
+      "bereich": "tomatenhaus",
+      "ziel": "2027-05-10",
+      "schritte": [],
+      "notiz": "Soll stehen, bevor die Tomaten nach den Eisheiligen (Mitte Mai) einziehen."
+    }
+  ]
+}

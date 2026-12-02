@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Garten</title>
+  <meta name="description" content="Persönlicher Gartenkalender">
+  <meta name="theme-color" content="#2f6b3a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Garten">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div>
+        <h1 id="titel">Jetzt</h1>
+        <p id="untertitel"></p>
+      </div>
+      <button class="zahnrad" data-action="einstellungen" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+      </button>
+    </header>
+
+    <main id="view"></main>
+
+    <nav id="tabs" aria-label="Hauptmenü">
+      <button data-tab="jetzt" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>
+        <span>Jetzt</span>
+      </button>
+      <button data-tab="kalender">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
+        <span>Kalender</span>
+      </button>
+      <button data-tab="garten">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 2 6 7 6z"/><path d="M12 13c0-3 2-5 6-5 0 3-2 5-6 5z"/></svg>
+        <span>Garten</span>
+      </button>
+      <button data-tab="saatbeutel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span>Saatbeutel</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="sheet" hidden></div>
+
+  <noscript><p style="padding:1rem">Für diese App wird JavaScript benötigt.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
