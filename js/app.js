@@ -3,13 +3,13 @@ import {
   slotLabel, fensterLabel, todaySlot, isActive,
   overlapsMonth, windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
   bluetenZeilen, bluetenLuecken, naechsteSaat,
-  KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung, slug, eindeutigeId, jahreszeit,
+  vorkommen, wichtigKey, KATEGORIEN, kategorieFuer, verschiebe, monatsraster, datumKey, begruessung, slug, eindeutigeId, jahreszeit,
 } from './logic.js';
 import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDataUrl, ausDataUrl } from './fotos.js';
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.8.1';
+const APP_VERSION = '0.9.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -52,6 +52,7 @@ function migrieren() {
   store.erledigt ||= {};
   store.profil ||= { name: '' };
   store.tagebuch ||= [];
+  store.wichtig ||= {};
   const d = store.daten;
   d.wunschzettel ||= [];
   d.projekte ||= [];
@@ -226,9 +227,11 @@ function aufgabeZeile(t, jahr) {
   const fertig = !!store.erledigt[key];
   const info = tl(t.taetigkeit);
   const bearbeitbar = t.quelle === 'pflege' || t.quelle === 'garten' || t.quelle === 'saatgut';
-  return `<div class="zeile${fertig ? ' fertig' : ''}">
+  const wichtig = !!store.wichtig[wichtigKey(t)];
+  return `<div class="zeile${fertig ? ' fertig' : ''}${wichtig ? ' wichtig' : ''}">
     <button class="haken" data-action="toggle" data-key="${esc(key)}" data-name="${esc(t.name)}" data-tat="${esc(info.label)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Als offen markieren' : 'Als erledigt markieren'}"></button>
     <div class="mitte"><b>${esc(t.name)}${t.quelle === 'saatgut' ? ' <span class="chip">Saatbeutel</span>' : ''}</b>${t.hinweis ? `<span class="zl-hinweis">${esc(t.hinweis)}</span>` : ''}<small>${esc(fensterLabel(t))}</small></div>
+    <button class="stift stern" data-action="wichtig" data-wk="${esc(wichtigKey(t))}" aria-pressed="${wichtig}" aria-label="${wichtig ? 'Nicht mehr hervorheben' : 'Als wichtig hervorheben'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
     ${bearbeitbar ? `<button class="stift" data-action="aufg-edit" data-quelle="${t.quelle}" data-id="${esc(t.quelleId)}" data-art="${esc(t.artId || '')}" data-i="${t.fensterIndex ?? ''}" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}
   </div>`;
 }
@@ -238,11 +241,11 @@ function viewAufgaben() {
   const m0 = jetzt.getMonth();
   const jahr0 = jetzt.getFullYear();
   const alle = buildTasks(store.daten);
+  const alleVorkommen = alle.flatMap((t) => vorkommen(t, jetzt).map((v) => ({ t, jahr: v.jahr, idx: v.idx })));
   const monatInfo = (k) => {
     const m = (m0 + k) % 12;
     const jahr = jahr0 + (m0 + k >= 12 ? 1 : 0);
-    const stichtag = new Date(jahr, m, 15);
-    const imMonat = alle.filter((t) => overlapsMonth(t, m)).map((t) => ({ t, jahr: windowYear(t, stichtag) }));
+    const imMonat = alleVorkommen.filter((v) => v.idx === k).map((v) => ({ t: v.t, jahr: v.jahr }));
     const offen = imMonat.filter((x) => x.t.art === 'pflicht' && !store.erledigt[taskKey(x.t, x.jahr)]).length;
     return { m, jahr, imMonat, offen };
   };
@@ -261,12 +264,16 @@ function viewAufgaben() {
   const pflege = imMonat.filter((x) => x.t.art === 'pflege').sort(sortieren);
   const nFertig = imMonat.filter(erledigt).length;
 
-  const gruppen = (items) => REIHENFOLGE.map((tat) => {
-    const zs = items.filter((x) => x.t.taetigkeit === tat && sichtbar(x));
-    if (!zs.length) return '';
-    const info = tl(tat);
-    return `<div class="gruppe"><h3>${esc(info.label)}</h3>${zs.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>`;
-  }).join('');
+  const wichtigX = (x) => !!store.wichtig[wichtigKey(x.t)];
+  const gruppen = (items) => {
+    const wichtige = items.filter((x) => wichtigX(x) && sichtbar(x));
+    const kopf = wichtige.length ? `<div class="gruppe wichtig-gruppe"><h3>Wichtig</h3>${wichtige.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>` : '';
+    return kopf + REIHENFOLGE.map((tat) => {
+      const zs = items.filter((x) => x.t.taetigkeit === tat && sichtbar(x) && !wichtigX(x));
+      if (!zs.length) return '';
+      return `<div class="gruppe"><h3>${esc(tl(tat).label)}</h3>${zs.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>`;
+    }).join('');
+  };
 
   let html = `<div class="monatschips" id="monatschips">${chips}</div>
     <div class="aufg-kopf"><h2>${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}</h2><span>${offen ? `${offen} offen` : 'nichts offen'}</span></div>`;
@@ -474,7 +481,7 @@ function schliesseSheet() {
 // ---------- Eingabemasken ----------
 
 function zeigeForm({ titel, felder, speichern: knopf = 'Speichern', loeschen = null, abbrechen = 'schliessen', onSave }) {
-  aktivesForm = { onSave, onDelete: loeschen && loeschen.aktion };
+  aktivesForm = { onSave, onDelete: loeschen && loeschen.aktion, bestaetigung: (loeschen && loeschen.bestaetigung) || 'Wirklich entfernen?' };
   oeffnen(`<h2>${esc(titel)}</h2>
     <form id="bogen" novalidate>
       ${felder.map(feldHtml).join('')}
@@ -598,23 +605,31 @@ function zeigePflegeForm(id) {
     titel: p ? `${p.name} bearbeiten` : 'Eigene Aufgabe',
     felder: [
       { name: 'name', label: 'Was ist zu tun?', typ: 'text', wert: p ? p.name : '', platzhalter: 'z. B. Kompost umsetzen' },
-      { name: 'art', label: 'Wie wichtig?', typ: 'select', wert: p ? p.art || 'pflege' : 'pflicht', optionen: [{ wert: 'pflicht', label: 'Pflicht (zeitkritisch)' }, { wert: 'pflege', label: 'Optional (kein Muss)' }] },
+      { name: 'art', label: 'Pflicht oder optional', typ: 'select', wert: p ? p.art || 'pflege' : 'pflicht', optionen: [{ wert: 'pflicht', label: 'Pflicht (zeitkritisch)' }, { wert: 'pflege', label: 'Optional (kein Muss)' }] },
       { name: 'taetigkeit', label: 'Art der Tätigkeit', typ: 'select', wert: p ? p.taetigkeit || 'pflege' : 'sonstiges', optionen: Object.entries(TAETIGKEITEN).filter(([k]) => k !== 'bluete').map(([k, v]) => ({ wert: k, label: v.label })) },
       { name: 'von1', label: 'Zeitfenster von', typ: 'select', wert: f1 ? f1.von : '04-A', optionen: slotOpt(false) },
       { name: 'bis1', label: 'bis', typ: 'select', wert: f1 ? f1.bis : '04-E', optionen: slotOpt(false) },
       { name: 'von2', label: 'Zweites Zeitfenster von (optional)', typ: 'select', wert: f2 ? f2.von : '', optionen: slotOpt(true) },
       { name: 'bis2', label: 'bis', typ: 'select', wert: f2 ? f2.bis : '', optionen: slotOpt(true) },
       { name: 'hinweis', label: 'Hinweis', typ: 'text', wert: p ? p.hinweis || '' : '' },
+      { name: 'wichtig', label: 'Als wichtig hervorheben', typ: 'checkbox', wert: !!(p && p.fenster.some((f) => store.wichtig[[p.id, p.taetigkeit || 'pflege', f.von].join('|')])) },
     ],
-    loeschen: p ? { text: 'Aufgabe löschen', aktion: () => { store.daten.pflege = store.daten.pflege.filter((x) => x.id !== id); } } : null,
+    loeschen: p ? { text: 'Aufgabe löschen', bestaetigung: 'Diese Aufgabe löschen?', aktion: () => { store.daten.pflege = store.daten.pflege.filter((x) => x.id !== id); } } : null,
     onSave: (w) => {
       const name = w.name.trim();
       if (!name) return { fehler: 'Bitte sag, was zu tun ist.' };
       const fenster = [{ von: w.von1, bis: w.bis1 }];
       if (w.von2 && w.bis2) fenster.push({ von: w.von2, bis: w.bis2 });
       const felder = { name, art: w.art, taetigkeit: w.taetigkeit, fenster, hinweis: w.hinweis.trim() || undefined };
-      if (p) Object.assign(p, felder);
-      else store.daten.pflege.push({ id: `pf-${zufall()}`, bereich: null, ...felder });
+      let ziel = p;
+      if (p) {
+        for (const f of p.fenster) delete store.wichtig[[p.id, p.taetigkeit || 'pflege', f.von].join('|')];
+        Object.assign(p, felder);
+      } else {
+        ziel = { id: `pf-${zufall()}`, bereich: null, ...felder };
+        store.daten.pflege.push(ziel);
+      }
+      if (w.wichtig) for (const f of ziel.fenster) store.wichtig[[ziel.id, ziel.taetigkeit, f.von].join('|')] = true;
       return null;
     },
   });
@@ -659,7 +674,7 @@ function artKopfSpeichern() {
   speichern();
 }
 
-function zeigeFensterForm(artId, index, direkt = false) {
+function zeigeFensterForm(artId, index, direkt = false, quelleId = '') {
   const art = artVon(artId);
   const w0 = index === null ? null : art.zeitfenster[index];
   const nurArten = Object.entries(TAETIGKEITEN).filter(([k]) => k !== 'pflege').map(([k, v]) => ({ wert: k, label: v.label }));
@@ -668,14 +683,20 @@ function zeigeFensterForm(artId, index, direkt = false) {
     abbrechen: direkt ? 'schliessen' : 'art-zurueck',
     felder: [
       { name: 'taetigkeit', label: 'Tätigkeit', typ: 'select', wert: w0 ? w0.taetigkeit : 'aussaeen', optionen: nurArten },
-      { name: 'art', label: 'Wie wichtig? (Blüte wird nur angezeigt)', typ: 'select', wert: w0 && w0.art !== 'info' ? w0.art : 'pflicht', optionen: [{ wert: 'pflicht', label: 'Pflicht (zeitkritisch)' }, { wert: 'pflege', label: 'Optional (kein Muss)' }] },
+      { name: 'art', label: 'Pflicht oder optional', typ: 'select', wert: w0 && w0.art !== 'info' ? w0.art : 'pflicht', optionen: [{ wert: 'pflicht', label: 'Pflicht (zeitkritisch)' }, { wert: 'pflege', label: 'Optional (kein Muss)' }] },
       { name: 'von', label: 'von', typ: 'select', wert: w0 ? w0.von : '03-A', optionen: SLOTS },
       { name: 'bis', label: 'bis', typ: 'select', wert: w0 ? w0.bis : '03-E', optionen: SLOTS },
       { name: 'hinweis', label: 'Hinweis', typ: 'text', wert: w0 ? w0.hinweis || '' : '' },
+      ...(direkt && quelleId ? [{ name: 'wichtig', label: 'Als wichtig hervorheben', typ: 'checkbox', wert: !!(w0 && store.wichtig[[quelleId, w0.taetigkeit, w0.von].join('|')]) }] : []),
     ],
+    loeschen: direkt && w0 ? { text: 'Aufgabe löschen', bestaetigung: `Diese Aufgabe löschen? Das Zeitfenster wird bei der Pflanzenart „${art.name}“ entfernt und gilt dann auch im Garten und im Saatbeutel nicht mehr.`, aktion: () => { art.zeitfenster.splice(index, 1); } } : null,
     onSave: (w) => {
       const fenster = { taetigkeit: w.taetigkeit, von: w.von, bis: w.bis, art: w.taetigkeit === 'bluete' ? 'info' : w.art };
       if (w.hinweis.trim()) fenster.hinweis = w.hinweis.trim();
+      if (direkt && quelleId) {
+        if (w0) delete store.wichtig[[quelleId, w0.taetigkeit, w0.von].join('|')];
+        if (w.wichtig) store.wichtig[[quelleId, fenster.taetigkeit, fenster.von].join('|')] = true;
+      }
       if (w0) art.zeitfenster[index] = fenster; else art.zeitfenster.push(fenster);
       speichern();
       if (direkt) return null;
@@ -835,10 +856,13 @@ async function aktion(el) {
     case 'tag': kalTag = new Date(`${d.datum}T12:00:00`); kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear(); render(); break;
     case 'aufg-monat': aufMonat = Number(d.k); erledigteZeigen = false; render(); monatsleisteZeigen(); break;
     case 'erledigt-zeigen': erledigteZeigen = !erledigteZeigen; render(); break;
+    case 'wichtig':
+      if (store.wichtig[d.wk]) delete store.wichtig[d.wk]; else store.wichtig[d.wk] = true;
+      speichern(); render(); break;
     case 'opt-toggle': optionalOffen = !optionalOffen; render(); break;
     case 'aufg-edit':
       if (d.quelle === 'pflege') zeigePflegeForm(d.id);
-      else zeigeFensterForm(d.art, Number(d.i), true);
+      else zeigeFensterForm(d.art, Number(d.i), true, d.id);
       break;
     case 'ansicht': wochenAnsicht = !wochenAnsicht; render(); break;
     case 'woche': {
@@ -922,7 +946,7 @@ async function aktion(el) {
       speichern(); render(); break;
     }
     case 'form-loeschen':
-      if (aktivesForm && aktivesForm.onDelete && confirm('Wirklich entfernen?')) {
+      if (aktivesForm && aktivesForm.onDelete && confirm(aktivesForm.bestaetigung)) {
         aktivesForm.onDelete();
         speichern(); schliesseSheet(); render();
       }

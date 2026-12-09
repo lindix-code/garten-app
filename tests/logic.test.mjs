@@ -154,3 +154,20 @@ test('jahreszeit nach Monat', async () => {
   assert.equal(L.jahreszeit(new Date(2026, 11, 2)), 'winter');
   assert.equal(L.jahreszeit(new Date(2027, 1, 28)), 'winter');
 });
+
+test('vorkommen: frühester Monat, danach aktueller Monat', async () => {
+  const L = await import('../js/logic.js');
+  const apfel = { von: '01-A', bis: '02-E' };
+  // Dezember: erscheint im Januar (idx 1), nicht früher
+  assert.deepEqual(L.vorkommen(apfel, new Date(2026, 11, 9)).map((v) => v.idx), [1]);
+  // Januar: im aktuellen Monat
+  assert.deepEqual(L.vorkommen(apfel, new Date(2027, 0, 15)).map((v) => v.idx), [0]);
+  // Februar, nicht erledigt: rutscht in den Februar (aktueller Monat), nächstes Jahr im Januar 2028
+  assert.deepEqual(L.vorkommen(apfel, new Date(2027, 1, 3)).map((v) => v.idx), [0, 11]);
+  // März: nur noch das nächste Jahr (Januar 2028)
+  assert.deepEqual(L.vorkommen(apfel, new Date(2027, 2, 3)).map((v) => v.idx), [10]);
+  // Fenster über den Jahreswechsel, im Dezember aktiv
+  const wrap = { von: '11-A', bis: '02-E' };
+  const v = L.vorkommen(wrap, new Date(2026, 11, 9));
+  assert.deepEqual(v.map((x) => [x.idx, x.jahr]), [[0, 2026], [11, 2027]]);
+});

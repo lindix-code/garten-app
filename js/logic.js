@@ -231,3 +231,27 @@ export function jahreszeit(date) {
   if (m >= 8 && m <= 10) return 'herbst';
   return 'winter';
 }
+
+// Wann erscheint eine Aufgabe in der Monatsliste? Immer im frühestmöglichen Monat des Fensters;
+// ist dieser vorbei und die Aufgabe noch im Fenster, rutscht sie in den aktuellen Monat.
+// Ergebnis: Liste von { idx: Monate ab heute (0 = aktueller Monat), jahr: Startjahr des Fensters }
+export function vorkommen(t, heute, horizont = 12) {
+  const jetzt = heute.getFullYear() * 12 + heute.getMonth();
+  const mv = Math.floor(parseSlot(t.von) / 3);
+  const mb = Math.floor(parseSlot(t.bis) / 3);
+  const wrap = parseSlot(t.von) > parseSlot(t.bis);
+  const out = [];
+  for (let y = heute.getFullYear() - 1; y <= heute.getFullYear() + 1; y++) {
+    const start = y * 12 + mv;
+    const ende = (wrap ? y + 1 : y) * 12 + mb;
+    if (ende < jetzt) continue;
+    const idx = Math.max(start, jetzt) - jetzt;
+    if (idx < horizont) out.push({ idx, jahr: y });
+  }
+  return out;
+}
+
+// Schlüssel für „wichtig“ (gilt für die Aufgabe, nicht für ein einzelnes Jahr)
+export function wichtigKey(t) {
+  return [t.quelleId, t.taetigkeit, t.von].join('|');
+}

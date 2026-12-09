@@ -289,3 +289,10 @@ html, body { overscroll-behavior: none; }
 .opt.offen .inh { display: block; }
 .opt .inh .zeile:first-child { border-top: 0; }
 .neu-aufgabe { width: 100%; background: none; color: var(--gruen); border: 1px solid var(--gruen); }
+
+.zeile.wichtig { background: var(--gruen-hell); }
+.wichtig-gruppe { border-color: var(--gruen); }
+.wichtig-gruppe h3 { color: var(--gruen); }
+.stern svg { stroke-width: 1.6; }
+.stern[aria-pressed="true"] { color: var(--terra); }
+.stern[aria-pressed="true"] svg { fill: currentColor; }

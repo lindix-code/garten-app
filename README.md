@@ -54,3 +54,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.8.0
 - Aufgaben: Monatsleiste (aktueller Monat zuerst), Wischen zwischen Monaten, nach Tätigkeit gruppiert, erledigte ausgeblendet, Pflichtaufgaben bearbeitbar.
+
+## Version 0.9.0
+- Aufgaben erscheinen im frühestmöglichen Monat ihres Zeitfensters und rutschen weiter, solange sie offen sind.
+- Wichtige Aufgaben per Stern hervorheben (Gruppe „Wichtig“ oben), Aufgaben im Bearbeiten-Fenster löschen.
