@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.8.1';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -108,7 +108,7 @@ function fotosHtml(ids, ziel) {
   return `<div class="fotos">${ids.map((id) => `<span class="fotoblock"><img class="foto" data-foto="${esc(id)}" data-action="foto-gross" data-id="${esc(id)}" alt="Foto">${ziel ? `<button type="button" class="foto-weg" data-action="foto-weg" data-id="${esc(id)}" data-ziel="${ziel}" aria-label="Foto entfernen">×</button>` : ''}</span>`).join('')}</div>`;
 }
 
-const fotoKnopf = (ziel) => `<label class="textknopf foto-knopf">📷 Foto hinzufügen<input type="file" accept="image/*" multiple hidden data-feld="foto-${ziel}"></label>`;
+const fotoKnopf = (ziel) => `<label class="textknopf foto-knopf">Foto hinzufügen<input type="file" accept="image/*" multiple hidden data-feld="foto-${ziel}"></label>`;
 
 async function fotosHinzufuegen(dateien, ziel) {
   for (const datei of dateien) {
@@ -248,8 +248,8 @@ function viewAufgaben() {
   };
 
   const chips = Array.from({ length: 12 }, (_, k) => {
-    const { m, jahr, offen } = monatInfo(k);
-    return `<button data-action="aufg-monat" data-k="${k}" aria-pressed="${k === aufMonat}">${MON_KURZ[m]}${jahr !== jahr0 ? ` ’${String(jahr).slice(2)}` : ''}${offen ? `<small>${offen}</small>` : ''}</button>`;
+    const { m, jahr } = monatInfo(k);
+    return `<button data-action="aufg-monat" data-k="${k}" aria-pressed="${k === aufMonat}">${MON_KURZ[m]}${jahr !== jahr0 ? ` ${String(jahr).slice(2)}` : ''}</button>`;
   }).join('');
 
   const { m, jahr, imMonat, offen } = monatInfo(aufMonat);
@@ -265,7 +265,7 @@ function viewAufgaben() {
     const zs = items.filter((x) => x.t.taetigkeit === tat && sichtbar(x));
     if (!zs.length) return '';
     const info = tl(tat);
-    return `<div class="gruppe"><h3>${info.icon} ${esc(info.label)}</h3>${zs.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>`;
+    return `<div class="gruppe"><h3>${esc(info.label)}</h3>${zs.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>`;
   }).join('');
 
   let html = `<div class="monatschips" id="monatschips">${chips}</div>
@@ -317,7 +317,7 @@ function fensterListe(art) {
     .sort((a, b) => parseSlot(a.von) - parseSlot(b.von))
     .map((w) => {
       const info = tl(w.taetigkeit);
-      return `<li>${info.icon} <strong>${esc(info.label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`;
+      return `<li><strong>${esc(info.label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`;
     }).join('');
 }
 
@@ -363,7 +363,7 @@ function viewSaatbeutel() {
     const fenster = art.zeitfenster.filter((w) => w.art === 'pflicht' && SAAT.includes(w.taetigkeit));
     const aktiv = fenster.find((w) => isActive(w, slot));
     const zeilen = [...fenster].sort((a, b) => parseSlot(a.von) - parseSlot(b.von))
-      .map((w) => `<li>${tl(w.taetigkeit).icon} <strong>${esc(tl(w.taetigkeit).label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
+      .map((w) => `<li><strong>${esc(tl(w.taetigkeit).label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
     const angaben = [sg.menge ? `Menge: ${sg.menge}` : '', sg.haltbar_bis ? `Haltbar bis: ${sg.haltbar_bis}` : ''].filter(Boolean).join(' · ');
     html += `<details class="karte">
       <summary><span class="st"><span class="karten-titel">${esc(art.name)}${sg.sorte ? ' · ' + esc(sg.sorte) : ''}</span>
@@ -491,7 +491,7 @@ function artFelder(wert) {
   const arten = [...store.daten.pflanzenarten].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((a) => ({ wert: a.id, label: a.name }));
   const neu = { feld: 'art', wert: '__neu' };
   return [
-    { name: 'art', label: 'Pflanzenart', typ: 'select', wert: wert || (arten[0] && arten[0].wert), optionen: [...arten, { wert: '__neu', label: '➕ Neue Pflanzenart …' }] },
+    { name: 'art', label: 'Pflanzenart', typ: 'select', wert: wert || (arten[0] && arten[0].wert), optionen: [...arten, { wert: '__neu', label: 'Neue Pflanzenart …' }] },
     { name: 'neuName', label: 'Name der neuen Pflanzenart', typ: 'text', wert: '', nur: neu },
     { name: 'neuTyp', label: 'Typ', typ: 'select', wert: 'Sonstiges', optionen: TYPEN, nur: neu },
   ];
@@ -630,7 +630,7 @@ function zeigeArtEditor(artId) {
   artEditId = artId;
   aktivesForm = null;
   const zeilen = art.zeitfenster.map((w, i) => ({ w, i })).sort((a, b) => parseSlot(a.w.von) - parseSlot(b.w.von))
-    .map(({ w, i }) => `<li class="fensterzeile"><div class="text"><strong>${tl(w.taetigkeit).icon} ${esc(tl(w.taetigkeit).label)} <span class="chip">${ART_NAMEN[w.art] || w.art}</span></strong>
+    .map(({ w, i }) => `<li class="fensterzeile"><div class="text"><strong>${esc(tl(w.taetigkeit).label)} <span class="chip">${ART_NAMEN[w.art] || w.art}</span></strong>
       <span class="meta">${esc(fensterLabel(w))}</span>${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</div>
       <div class="aktionen"><button class="textknopf" data-action="art-fenster-edit" data-i="${i}">Bearbeiten</button>
       <button class="textknopf warn" data-action="art-fenster-loeschen" data-i="${i}">Löschen</button></div></li>`).join('');
