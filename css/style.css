@@ -157,9 +157,9 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 .tage { row-gap: 2px; }
 .leerzelle { height: 44px; }
 .tag { position: relative; height: 44px; border: 0; background: transparent; border-radius: 50%; font-size: 1rem; display: grid; place-items: center; width: 44px; justify-self: center; }
-.tag.heute { box-shadow: inset 0 0 0 2px var(--terra); font-weight: 700; }
-.tag.gewaehlt { background: var(--gruen); color: var(--bg); }
-.tag.gewaehlt.heute { box-shadow: inset 0 0 0 2px var(--terra); }
+.tag.heute { box-shadow: inset 0 0 0 2px var(--gruen); font-weight: 700; }
+.tag.gewaehlt { background: var(--gruen-hell); }
+.tag.gewaehlt.heute { background: transparent; box-shadow: inset 0 0 0 2px var(--gruen); }
 .punkt { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--terra); }
 .tag .punkt { position: absolute; bottom: 5px; left: 50%; margin-left: -2.5px; }
 .legende { margin: 6px 4px 0; font-size: 0.8rem; color: var(--leise); }
@@ -211,7 +211,7 @@ details.monat { scroll-margin-top: 10px; }
 .fensterzeile { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 4px; }
 .aktionen { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
 .knopf.klein { padding: 9px 14px; font-size: 0.95rem; }
-.knopf.oben { margin: 10px 0 0; }
+.knopf.oben { margin: 10px 0 22px; }
 .aufgabe .textknopf { justify-self: start; padding-left: 0; }
 
 /* Fotos */
@@ -228,7 +228,6 @@ img.gross { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 1
   [data-saison="fruehling"] { --bg:#e6f5dc; --karte:#ffffff; --text:#243d1c; --leise:#587050; --linie:#cde3c0; --gruen:#3f8a2e; --gruen-hell:#cbe9b8; }
   [data-saison="sommer"] { --bg:#86be78; --karte:#f5faf0; --text:#10300f; --leise:#3a5a37; --linie:#6aa45c; --gruen:#2a7227; --gruen-hell:#6fb361; --terra:#b83a1f; }
   [data-saison="herbst"] { --bg:#f6e3c8; --karte:#fff8ec; --text:#4a2a12; --leise:#7a5a3a; --linie:#e2c9a3; --gruen:#a84b1a; --gruen-hell:#f0cda0; --terra:#8a3d15; }
-  [data-saison="winter"] { --bg:#e3edf7; --karte:#f7fafd; --text:#1f3550; --leise:#587492; --linie:#c7d8e8; --gruen:#3b6f9c; --gruen-hell:#cfe0f0; }
 }
 
 /* Hintergrund-Dekoration der Startseite */
@@ -239,3 +238,7 @@ body.mit-deko #deko { display: block; }
 @keyframes fallen { to { transform: translateY(115vh) rotate(200deg); } }
 @media (prefers-reduced-motion: reduce) { #deko.fallend svg { animation: none; top: 20%; } }
 #app { position: relative; z-index: 1; }
+
+/* Kein Herunterziehen / Gummiband-Effekt */
+html, body { overscroll-behavior: none; }
+.sheet-inhalt { overscroll-behavior: contain; }

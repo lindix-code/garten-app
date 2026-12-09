@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.6.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -258,11 +258,7 @@ function viewBluehen() {
     </div>`;
   }).join('');
 
-  const luecken = bluetenLuecken(zeilen);
-  const lueckenHtml = luecken.length
-    ? `<p class="hinweis-box">Keine Blüte im Garten: ${luecken.map((m) => MON_KURZ[m]).join(', ')}.</p>`
-    : '<p class="hinweis-box">In jedem Monat blüht etwas.</p>';
-  return `<p class="meta">Wann blüht was, und wie lange</p>${lueckenHtml}<div class="bluete-tafel">${kopf}${zeilenHtml}</div>`;
+  return `<p class="meta">Wann blüht was, und wie lange</p><div class="bluete-tafel">${kopf}${zeilenHtml}</div>`;
 }
 
 // ---------- Ansicht: Garten ----------
@@ -469,24 +465,29 @@ function zeigeGartenpflanzeForm(id) {
   zeigeForm({
     titel: gp ? `${art ? art.name : 'Pflanze'} bearbeiten` : 'Pflanze hinzufügen',
     felder: [
-      ...(gp ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : artFelder()),
+      { name: 'artName', label: gp ? 'Name der Pflanze (gilt für diese Pflanzenart überall)' : 'Pflanzenart', typ: 'text', wert: art ? art.name : '', platzhalter: 'z. B. Lavendel' },
       { name: 'kategorie', label: 'Gruppe im Garten', typ: 'select', wert: gp ? gp.kategorie : '', optionen: kategorieOptionen(!gp) },
       { name: 'notiz', label: 'Notiz (z. B. Farbe, Standort)', typ: 'text', wert: gp ? gp.notiz || '' : '' },
-      { name: 'anzahl', label: 'Anzahl', typ: 'zahl', wert: gp && gp.anzahl ? gp.anzahl : '' },
-      { name: 'bereich', label: 'Bereich', typ: 'select', wert: gp ? gp.bereich || '' : '', optionen: bereichOptionen() },
     ],
     loeschen: gp ? { text: 'Aus dem Garten entfernen', aktion: () => { store.daten.gartenpflanzen = store.daten.gartenpflanzen.filter((g) => g.id !== id); } } : null,
     onSave: (w) => {
+      const name = w.artName.trim();
+      if (!name) return { fehler: 'Bitte eine Pflanzenart eintragen.' };
       if (gp) {
-        if (art && w.artName.trim()) art.name = w.artName.trim();
-        Object.assign(gp, { kategorie: w.kategorie || gp.kategorie, notiz: w.notiz.trim(), anzahl: zahlOderNull(w.anzahl), bereich: w.bereich || null });
+        if (art) art.name = name;
+        Object.assign(gp, { kategorie: w.kategorie || gp.kategorie, notiz: w.notiz.trim() });
         return null;
       }
-      const r = artAufloesen(w);
-      if (r.fehler) return r;
-      const neuArt = artVon(r.artId);
-      store.daten.gartenpflanzen.push({ id: `gp-${zufall()}`, art: r.artId, kategorie: w.kategorie || kategorieFuer(neuArt), bereich: w.bereich || null, anzahl: zahlOderNull(w.anzahl), notiz: w.notiz.trim() });
-      if (r.neu) { speichern(); render(); zeigeArtEditor(r.artId); return 'offen'; }
+      let vorhanden = store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      let neu = false;
+      if (!vorhanden) {
+        const typ = w.kategorie === 'baeume' ? 'Baum' : w.kategorie === 'nutzpflanzen' ? 'Gemüse' : 'Sonstiges';
+        vorhanden = { id: eindeutigeId(slug(name), store.daten.pflanzenarten), name, typ, geprueft: false, zeitfenster: [] };
+        store.daten.pflanzenarten.push(vorhanden);
+        neu = true;
+      }
+      store.daten.gartenpflanzen.push({ id: `gp-${zufall()}`, art: vorhanden.id, kategorie: w.kategorie || kategorieFuer(vorhanden), bereich: null, anzahl: null, notiz: w.notiz.trim() });
+      if (neu) { speichern(); render(); zeigeArtEditor(vorhanden.id); return 'offen'; }
       return null;
     },
   });

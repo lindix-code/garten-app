@@ -3,7 +3,7 @@ const FARBEN = {
   fruehling: { art: 'zart', farben: ['#EBC4D3', '#FFFFFF', '#E4D9F3', '#F3E2B0'], theme: '#E6F5DC' },
   sommer: { art: 'blume', farben: ['#E8362F', '#FF8A1F', '#FFFFFF', '#FF5FA2'], theme: '#86BE78' },
   herbst: { art: 'blatt', farben: ['#C0532A', '#E0902F', '#A8431F', '#D9B13B'], theme: '#F6E3C8' },
-  winter: { art: 'flocke', farben: ['#FFFFFF', '#DCEBFA', '#FFFFFF', '#9FC3E6'], theme: '#E3EDF7' },
+  winter: { art: 'flocke', farben: ['#FFFFFF'], theme: '#f5f2e8' },
 };
 
 function form(art, c, s) {
@@ -21,7 +21,7 @@ function form(art, c, s) {
 export function deko(saison) {
   const { art, farben } = FARBEN[saison];
   let html = '';
-  const anzahl = art === 'flocke' ? 9 : 40;
+  const anzahl = art === 'flocke' ? 0 : 40;
   for (let j = 0; j < anzahl; j++) {
     const c = farben[j % 4];
     const groesse = (art === 'zart' ? 20 : 24) + ((j * 7) % (art === 'zart' ? 14 : 20));
