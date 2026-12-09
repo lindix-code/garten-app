@@ -47,3 +47,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.5.0
 - Jahreszeiten-Farben (Frühling hellgrün, Sommer kräftiges Grün, Herbst, Winter) nach Datum, nur im hellen Modus.
 - Startseite mit Dekoration: Blüten und Blätter liegen still, Schneeflocken fallen.
+
+## Version 0.7.0
+- Tagebuch: Überschrift pro Eintrag, erstes Foto groß im Format 1:1, weitere Fotos als Vorschau, automatische Einträge schmal.
+- Kalender: Wochen-/Monatsansicht, grüner Punkt für Tage mit Foto.

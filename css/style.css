@@ -110,8 +110,9 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 .segment button[aria-pressed="true"] { background: var(--karte); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 
 .monatsnav { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; }
-.monatsnav h2 { margin: 0; }
-.monatsnav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--karte); font-size: 1.4rem; line-height: 1; }
+.monatsnav h2 { margin: 0; flex: 1; text-align: center; }
+.monatsnav .ansicht { border: 1px solid var(--linie); background: var(--karte); border-radius: 999px; height: 36px; padding: 0 14px; margin: 0 8px; font-size: 0.88rem; color: var(--gruen); }
+.monatsnav > button:not(.ansicht) { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linie); background: var(--karte); font-size: 1.4rem; line-height: 1; }
 
 .bluete-tafel { margin-top: 4px; }
 .monatskopf { display: grid; grid-template-columns: repeat(12, 1fr); text-align: center; font-size: 0.75rem; color: var(--leise); margin-bottom: 6px; }
@@ -162,7 +163,9 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 .tag.gewaehlt.heute { background: transparent; box-shadow: inset 0 0 0 2px var(--gruen); }
 .punkt { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--terra); }
 .tag .punkt { position: absolute; bottom: 5px; left: 50%; margin-left: -2.5px; }
-.legende { margin: 6px 4px 0; font-size: 0.8rem; color: var(--leise); }
+.legende { margin: 6px 4px 0; font-size: 0.8rem; color: var(--leise); display: flex; gap: 14px; }
+.punkt.foto { background: var(--gruen); width: 7px; height: 7px; }
+.tag .punkt.foto { margin-left: -3.5px; bottom: 4px; }
 .tagesblatt { margin-top: 12px; }
 .tagesblatt h2 { text-transform: capitalize; }
 
@@ -173,7 +176,17 @@ details[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
 .sortierliste .karte.zieht { transition: none; position: relative; z-index: 5; box-shadow: 0 8px 22px rgba(0,0,0,.25); opacity: .97; }
 
 /* Gartentagebuch */
-.eintrag { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 8px; }
+.eintrag { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; overflow: hidden; display: grid; gap: 0; }
+.eintrag .txt { padding: 12px 14px; display: grid; gap: 8px; }
+.eintrag-titel { margin: 0; font-size: 1.12rem; line-height: 1.25; color: var(--text); font-weight: 700; }
+.fotoblock-gross { display: block; }
+.foto.gross-bild { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 0; display: block; cursor: pointer; }
+.mehr { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 6px 0; }
+.foto.klein { width: 64px; height: 64px; border-radius: 10px; cursor: pointer; }
+.eintrag.auto { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.eintrag.auto .eintrag-text { flex: 1; font-size: 0.95rem; }
+.eintrag.auto .meta { display: block; font-size: 0.8rem; }
+.haken-klein { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--gruen); flex: none; }
 .eintrag-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .eintrag-fuss { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .eintrag-fuss .meta { margin-right: auto; }
@@ -242,3 +255,5 @@ body.mit-deko #deko { display: block; }
 /* Kein Herunterziehen / Gummiband-Effekt */
 html, body { overscroll-behavior: none; }
 .sheet-inhalt { overscroll-behavior: contain; }
+.legende span { display: inline-flex; align-items: center; gap: 5px; }
+.legende .punkt { position: static; margin: 0; }
