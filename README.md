@@ -51,3 +51,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.7.0
 - Tagebuch: Überschrift pro Eintrag, erstes Foto groß im Format 1:1, weitere Fotos als Vorschau, automatische Einträge schmal.
 - Kalender: Wochen-/Monatsansicht, grüner Punkt für Tage mit Foto.
+
+## Version 0.8.0
+- Aufgaben: Monatsleiste (aktueller Monat zuerst), Wischen zwischen Monaten, nach Tätigkeit gruppiert, erledigte ausgeblendet, Pflichtaufgaben bearbeitbar.

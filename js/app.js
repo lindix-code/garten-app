@@ -1,5 +1,5 @@
 import {
-  MONATE, MON_KURZ, TAETIGKEITEN, SLOTS,
+  MONATE, MON_KURZ, TAETIGKEITEN, SLOTS, REIHENFOLGE,
   slotLabel, fensterLabel, todaySlot, isActive,
   overlapsMonth, windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
   bluetenZeilen, bluetenLuecken, naechsteSaat,
@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -30,6 +30,9 @@ let editTitel = '';
 let editText = '';
 let entwurfTitel = '';
 let wochenAnsicht = false;
+let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
+let erledigteZeigen = false;
+let optionalOffen = false;
 let entwurf = '';
 let entwurfFotos = [];
 let aktivesForm = null;
@@ -128,26 +131,6 @@ async function verwaisteFotosLoeschen() {
   } catch (e) { /* ohne Fotospeicher weitermachen */ }
 }
 
-// ---------- Aufgaben-Karten ----------
-
-function aufgabeKarte(t, jahr, modus) {
-  const key = taskKey(t, jahr);
-  const fertig = !!store.erledigt[key];
-  const info = tl(t.taetigkeit);
-  const wann = modus === 'monat' ? fensterLabel(t) : `bis ${slotLabel(parseSlot(t.bis))}`;
-  const quelle = t.quelle === 'saatgut' ? '<span class="chip">Saatbeutel</span>' : '';
-  const bearbeiten = t.quelle === 'pflege' ? `<button class="textknopf" data-action="pf-edit" data-id="${esc(t.quelleId)}">Bearbeiten</button>` : '';
-  return `<li class="aufgabe${fertig ? ' erledigt' : ''}${t.art === 'pflege' ? ' optional' : ''}">
-    <button class="haken" data-action="toggle" data-key="${esc(key)}" data-name="${esc(t.name)}" data-tat="${esc(info.label)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Als offen markieren' : 'Als erledigt markieren'}"></button>
-    <div class="text">
-      <strong>${esc(t.name)} ${quelle}</strong>
-      <span class="meta">${info.icon} ${esc(info.label)} · ${esc(wann)}</span>
-      ${t.hinweis ? `<span class="hinweis">${esc(t.hinweis)}</span>` : ''}
-      ${bearbeiten}
-    </div>
-  </li>`;
-}
-
 // ---------- Ansicht: Gartentagebuch (Startseite) ----------
 
 function fotoStreifen(ids) {
@@ -236,35 +219,66 @@ function viewKalender() {
     </section>`;
 }
 
-// ---------- Ansicht: Aufgaben (aktueller Monat zuerst) ----------
+// ---------- Ansicht: Aufgaben (Monatsleiste, nach Tätigkeit gruppiert) ----------
+
+function aufgabeZeile(t, jahr) {
+  const key = taskKey(t, jahr);
+  const fertig = !!store.erledigt[key];
+  const info = tl(t.taetigkeit);
+  const bearbeitbar = t.quelle === 'pflege' || t.quelle === 'garten' || t.quelle === 'saatgut';
+  return `<div class="zeile${fertig ? ' fertig' : ''}">
+    <button class="haken" data-action="toggle" data-key="${esc(key)}" data-name="${esc(t.name)}" data-tat="${esc(info.label)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Als offen markieren' : 'Als erledigt markieren'}"></button>
+    <div class="mitte"><b>${esc(t.name)}${t.quelle === 'saatgut' ? ' <span class="chip">Saatbeutel</span>' : ''}</b>${t.hinweis ? `<span class="zl-hinweis">${esc(t.hinweis)}</span>` : ''}<small>${esc(fensterLabel(t))}</small></div>
+    ${bearbeitbar ? `<button class="stift" data-action="aufg-edit" data-quelle="${t.quelle}" data-id="${esc(t.quelleId)}" data-art="${esc(t.artId || '')}" data-i="${t.fensterIndex ?? ''}" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}
+  </div>`;
+}
 
 function viewAufgaben() {
   const jetzt = new Date();
   const m0 = jetzt.getMonth();
   const jahr0 = jetzt.getFullYear();
   const alle = buildTasks(store.daten);
-  let html = '<button class="knopf klein oben" data-action="pf-neu">+ Eigene Aufgabe</button>';
-  for (let k = 0; k < 12; k++) {
+  const monatInfo = (k) => {
     const m = (m0 + k) % 12;
     const jahr = jahr0 + (m0 + k >= 12 ? 1 : 0);
     const stichtag = new Date(jahr, m, 15);
-    const imMonat = alle.filter((t) => overlapsMonth(t, m));
-    const beginntHier = (t) => (Math.floor(parseSlot(t.von) / 3) === m ? 1 : 0);
-    const sortieren = (a, b) => (beginntHier(b) - beginntHier(a)) || (parseSlot(a.von) - parseSlot(b.von));
-    const pflicht = imMonat.filter((t) => t.art === 'pflicht').sort(sortieren);
-    const pflege = imMonat.filter((t) => t.art === 'pflege').sort(sortieren);
-    const offen = pflicht.filter((t) => !store.erledigt[taskKey(t, windowYear(t, stichtag))]).length;
-    const karten = (items) => liste(items.map((t) => aufgabeKarte(t, windowYear(t, stichtag), 'monat')));
+    const imMonat = alle.filter((t) => overlapsMonth(t, m)).map((t) => ({ t, jahr: windowYear(t, stichtag) }));
+    const offen = imMonat.filter((x) => x.t.art === 'pflicht' && !store.erledigt[taskKey(x.t, x.jahr)]).length;
+    return { m, jahr, imMonat, offen };
+  };
 
-    let meta = pflicht.length ? `${pflicht.length} ${pflicht.length === 1 ? 'Aufgabe' : 'Aufgaben'}${offen < pflicht.length ? `, ${offen} offen` : ''}` : 'keine Aufgaben';
-    if (pflege.length) meta += ` · ${pflege.length} optional`;
-    let inhalt = pflicht.length ? karten(pflicht) : '<p class="leer">In diesem Monat ist nichts Wichtiges zu tun.</p>';
-    if (pflege.length) inhalt += `<h3 class="abstand">Optional</h3>${karten(pflege)}`;
+  const chips = Array.from({ length: 12 }, (_, k) => {
+    const { m, jahr, offen } = monatInfo(k);
+    return `<button data-action="aufg-monat" data-k="${k}" aria-pressed="${k === aufMonat}">${MON_KURZ[m]}${jahr !== jahr0 ? ` ’${String(jahr).slice(2)}` : ''}${offen ? `<small>${offen}</small>` : ''}</button>`;
+  }).join('');
 
-    html += `<details class="karte monat" id="monat-${m}" data-monat="${m}"${offeneMonate.has(m) ? ' open' : ''}>
-      <summary><span class="st"><span class="karten-titel">${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}${k === 0 ? ' <span class="chip gruen">jetzt</span>' : ''}</span><span class="meta">${esc(meta)}</span></span></summary>
-      <div class="monat-inhalt">${inhalt}</div></details>`;
+  const { m, jahr, imMonat, offen } = monatInfo(aufMonat);
+  const beginntHier = (t) => (Math.floor(parseSlot(t.von) / 3) === m ? 1 : 0);
+  const sortieren = (a, b) => (beginntHier(b.t) - beginntHier(a.t)) || (parseSlot(a.t.von) - parseSlot(b.t.von)) || a.t.name.localeCompare(b.t.name, 'de');
+  const erledigt = (x) => !!store.erledigt[taskKey(x.t, x.jahr)];
+  const sichtbar = (x) => erledigteZeigen || !erledigt(x);
+  const pflicht = imMonat.filter((x) => x.t.art === 'pflicht').sort(sortieren);
+  const pflege = imMonat.filter((x) => x.t.art === 'pflege').sort(sortieren);
+  const nFertig = imMonat.filter(erledigt).length;
+
+  const gruppen = (items) => REIHENFOLGE.map((tat) => {
+    const zs = items.filter((x) => x.t.taetigkeit === tat && sichtbar(x));
+    if (!zs.length) return '';
+    const info = tl(tat);
+    return `<div class="gruppe"><h3>${info.icon} ${esc(info.label)}</h3>${zs.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div>`;
+  }).join('');
+
+  let html = `<div class="monatschips" id="monatschips">${chips}</div>
+    <div class="aufg-kopf"><h2>${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}</h2><span>${offen ? `${offen} offen` : 'nichts offen'}</span></div>`;
+  const pflichtHtml = gruppen(pflicht);
+  html += pflichtHtml || `<div class="leer-karte"><b>${pflicht.length ? 'Alles erledigt' : 'Nichts Wichtiges zu tun'}</b>${pflicht.length ? 'In diesem Monat ist nichts mehr offen.' : 'In diesem Monat steht keine Pflichtaufgabe an.'}</div>`;
+  if (nFertig) html += `<div class="aufg-fuss"><span>${nFertig} erledigt</span><button data-action="erledigt-zeigen">${erledigteZeigen ? 'Ausblenden' : 'Anzeigen'}</button></div>`;
+  const pflegeSichtbar = pflege.filter(sichtbar);
+  if (pflegeSichtbar.length) {
+    html += `<div class="opt${optionalOffen ? ' offen' : ''}"><button data-action="opt-toggle">Optional <span>${pflegeSichtbar.length} ${optionalOffen ? '▴' : '▾'}</span></button>
+      <div class="inh">${pflegeSichtbar.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div></div>`;
   }
+  html += '<button class="knopf klein neu-aufgabe" data-action="pf-neu">+ Eigene Aufgabe</button>';
   return html;
 }
 
@@ -645,13 +659,13 @@ function artKopfSpeichern() {
   speichern();
 }
 
-function zeigeFensterForm(artId, index) {
+function zeigeFensterForm(artId, index, direkt = false) {
   const art = artVon(artId);
   const w0 = index === null ? null : art.zeitfenster[index];
   const nurArten = Object.entries(TAETIGKEITEN).filter(([k]) => k !== 'pflege').map(([k, v]) => ({ wert: k, label: v.label }));
   zeigeForm({
-    titel: w0 ? 'Zeitfenster bearbeiten' : 'Zeitfenster hinzufügen',
-    abbrechen: 'art-zurueck',
+    titel: w0 ? `${art.name}: Zeitfenster bearbeiten` : 'Zeitfenster hinzufügen',
+    abbrechen: direkt ? 'schliessen' : 'art-zurueck',
     felder: [
       { name: 'taetigkeit', label: 'Tätigkeit', typ: 'select', wert: w0 ? w0.taetigkeit : 'aussaeen', optionen: nurArten },
       { name: 'art', label: 'Wie wichtig? (Blüte wird nur angezeigt)', typ: 'select', wert: w0 && w0.art !== 'info' ? w0.art : 'pflicht', optionen: [{ wert: 'pflicht', label: 'Pflicht (zeitkritisch)' }, { wert: 'pflege', label: 'Optional (kein Muss)' }] },
@@ -664,6 +678,7 @@ function zeigeFensterForm(artId, index) {
       if (w.hinweis.trim()) fenster.hinweis = w.hinweis.trim();
       if (w0) art.zeitfenster[index] = fenster; else art.zeitfenster.push(fenster);
       speichern();
+      if (direkt) return null;
       zeigeArtEditor(artId);
       return 'offen';
     },
@@ -779,6 +794,30 @@ function ziehenStart(e) {
 
 $app.addEventListener('pointerdown', ziehenStart);
 
+function monatsleisteZeigen() {
+  const el = document.querySelector('#monatschips [aria-pressed="true"]');
+  if (el && el.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+// Wischen nach links/rechts wechselt den Monat im Reiter Aufgaben
+let wischStart = null;
+$app.addEventListener('touchstart', (e) => {
+  if (tab !== 'aufgaben' || e.touches.length !== 1 || e.target.closest('#monatschips')) { wischStart = null; return; }
+  wischStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: true });
+$app.addEventListener('touchend', (e) => {
+  if (!wischStart) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - wischStart.x;
+  const dy = t.clientY - wischStart.y;
+  wischStart = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const neu = Math.max(0, Math.min(11, aufMonat + (dx < 0 ? 1 : -1)));
+  if (neu === aufMonat) return;
+  aufMonat = neu; erledigteZeigen = false;
+  render(); monatsleisteZeigen();
+}, { passive: true });
+
 async function aktion(el) {
   const d = el.dataset;
   switch (d.action) {
@@ -794,6 +833,13 @@ async function aktion(el) {
       speichern(); render(); break;
     }
     case 'tag': kalTag = new Date(`${d.datum}T12:00:00`); kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear(); render(); break;
+    case 'aufg-monat': aufMonat = Number(d.k); erledigteZeigen = false; render(); monatsleisteZeigen(); break;
+    case 'erledigt-zeigen': erledigteZeigen = !erledigteZeigen; render(); break;
+    case 'opt-toggle': optionalOffen = !optionalOffen; render(); break;
+    case 'aufg-edit':
+      if (d.quelle === 'pflege') zeigePflegeForm(d.id);
+      else zeigeFensterForm(d.art, Number(d.i), true);
+      break;
     case 'ansicht': wochenAnsicht = !wochenAnsicht; render(); break;
     case 'woche': {
       kalTag = new Date(kalTag.getFullYear(), kalTag.getMonth(), kalTag.getDate() + 7 * Number(d.schritt), 12);

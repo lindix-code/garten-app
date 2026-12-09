@@ -98,17 +98,17 @@ export function buildTasks(daten) {
   for (const gp of daten.gartenpflanzen) {
     const art = arten[gp.art];
     if (!art) continue;
-    for (const w of art.zeitfenster) {
+    for (const [i, w] of art.zeitfenster.entries()) {
       if (w.art === 'info') continue;
-      tasks.push({ quelle: 'garten', quelleId: gp.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: w.art, von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: gp.bereich });
+      tasks.push({ fensterIndex: i, quelle: 'garten', quelleId: gp.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: w.art, von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: gp.bereich });
     }
   }
   for (const sg of daten.saatgut) {
     const art = arten[sg.art];
     if (!art) continue;
-    for (const w of art.zeitfenster) {
+    for (const [i, w] of art.zeitfenster.entries()) {
       if (w.art !== 'pflicht' || !SAAT_TAETIGKEITEN.has(w.taetigkeit)) continue;
-      tasks.push({ quelle: 'saatgut', quelleId: sg.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: 'pflicht', von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: null });
+      tasks.push({ fensterIndex: i, quelle: 'saatgut', quelleId: sg.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: 'pflicht', von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: null });
     }
   }
   // Pflege und eigene Aufgaben (Pflicht oder optional, frei benennbar)
