@@ -58,3 +58,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.9.0
 - Aufgaben erscheinen im frühestmöglichen Monat ihres Zeitfensters und rutschen weiter, solange sie offen sind.
 - Wichtige Aufgaben per Stern hervorheben (Gruppe „Wichtig“ oben), Aufgaben im Bearbeiten-Fenster löschen.
+
+## Version 0.10.0
+- Aufgaben: „Dieses Jahr überspringen“, Kopfzeile und Monatsleiste bleiben beim Scrollen stehen.
+- Tagebuch: Tage per Wischen wechseln, Foto-Betrachter wischt durch alle Fotos aller Tage.

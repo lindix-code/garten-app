@@ -296,3 +296,13 @@ html, body { overscroll-behavior: none; }
 .stern svg { stroke-width: 1.6; }
 .stern[aria-pressed="true"] { color: var(--terra); }
 .stern[aria-pressed="true"] svg { fill: currentColor; }
+
+/* Aufgaben: Kopfzeile und Monatsleiste bleiben stehen */
+body.fix-kopf header { position: sticky; top: 0; z-index: 6; background: var(--bg); }
+body.fix-kopf .aufg-fix { position: sticky; top: var(--kopf-h, 80px); z-index: 5; background: var(--bg); margin: 0 -16px 8px; padding: 0 16px; }
+.foto-viewer { display: grid; gap: 10px; }
+.foto-viewer .gross { width: 100%; max-height: 64vh; object-fit: contain; border-radius: 12px; background: var(--linie); }
+.foto-info { display: grid; gap: 2px; font-size: 0.95rem; }
+.foto-nav { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; }
+.foto-nav .knopf { font-size: 1.3rem; }
+.foto-nav .knopf:disabled { opacity: 0.35; }
