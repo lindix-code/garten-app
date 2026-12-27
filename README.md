@@ -71,3 +71,8 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.11.2
 - Akzentfarben der Palette "Salbei" ergänzt (Salbei, Schiefer, Lachs, Khaki, Blaugrau, Mauve, Sand).
+
+## Version 0.12.0
+- Kalender: kleine Pfeile neben dem Monatsnamen, Monat per Wischen wechseln, Tage mit Eintrag als salbeigrüne Kachel statt Punkt und Kreis.
+- Tagebuch: Einträge laufen ab dem gewählten Tag rückwärts, Fotos über die ganze Breite, mehrere Fotos zum Durchwischen. Anlegen und Bearbeiten in einem eigenen Bogen.
+- Blühkalender: Plus zum Eintragen einer Pflanze mit Blütezeit. Neues Säckchen-Icon für den Saatbeutel.

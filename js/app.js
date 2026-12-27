@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.11.2';
+const APP_VERSION = '0.12.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -24,18 +24,14 @@ let kalMonat = start0.getMonth();
 let kalJahr = start0.getFullYear();
 let kalTag = new Date(start0.getFullYear(), start0.getMonth(), start0.getDate(), 12);
 const offeneMonate = new Set([start0.getMonth()]);   // aufgeklappte Monate im Reiter Aufgaben
-let editId = null;               // Tagebucheintrag, der gerade bearbeitet wird
-let editFotos = [];
-let editTitel = '';
-let editText = '';
-let entwurfTitel = '';
-const wochenAnsicht = false;
+const entwurf = { id: null, titel: '', text: '', fotos: [] };   // neuer Eintrag, bleibt beim Schließen erhalten
+let eintragForm = null;          // offener Bogen: entwurf oder Kopie eines vorhandenen Eintrags
+const FEED_SCHRITT = 10;
+let feedMax = FEED_SCHRITT;      // so viele Tagebucheinträge werden angezeigt
 let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
 let erledigteZeigen = false;
 let optionalOffen = false;
 let viewer = null;               // { liste: [{id, datum, titel}], i }
-let entwurf = '';
-let entwurfFotos = [];
 let aktivesForm = null;
 let artEditId = null;
 const viewUrls = [];
@@ -106,25 +102,20 @@ async function fotosLaden(root, urls) {
   }
 }
 
-function fotosHtml(ids, ziel) {
-  if (!ids || !ids.length) return '';
-  return `<div class="fotos">${ids.map((id) => `<span class="fotoblock"><img class="foto" data-foto="${esc(id)}" data-action="foto-gross" data-id="${esc(id)}" alt="Foto">${ziel ? `<button type="button" class="foto-weg" data-action="foto-weg" data-id="${esc(id)}" data-ziel="${ziel}" aria-label="Foto entfernen">×</button>` : ''}</span>`).join('')}</div>`;
-}
-
-const fotoKnopf = (ziel) => `<label class="textknopf foto-knopf">Foto hinzufügen<input type="file" accept="image/*" multiple hidden data-feld="foto-${ziel}"></label>`;
-
-async function fotosHinzufuegen(dateien, ziel) {
+async function fotosHinzufuegen(dateien) {
+  const form = eintragForm;
+  if (!form) return;
   for (const datei of dateien) {
     try {
       const blob = await verkleinern(datei);
       const id = `f-${Date.now().toString(36)}${zufall()}`;
       await fotoSpeichern(id, blob);
-      (ziel === 'neu' ? entwurfFotos : editFotos).push(id);
+      form.fotos.push(id);
     } catch (e) {
       alert('Ein Foto konnte nicht verarbeitet werden.');
     }
   }
-  render();
+  if (eintragForm === form) zeigeEintragForm();
 }
 
 async function verwaisteFotosLoeschen() {
@@ -136,89 +127,96 @@ async function verwaisteFotosLoeschen() {
 
 // ---------- Ansicht: Gartentagebuch (Startseite) ----------
 
-function fotoStreifen(ids) {
+const STIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+function galerie(ids) {
   if (!ids || !ids.length) return '';
-  const bild = (id, klasse) => `<img class="${klasse}" data-foto="${esc(id)}" data-action="foto-gross" data-id="${esc(id)}" alt="Foto">`;
-  const weitere = ids.slice(1).map((id) => bild(id, 'foto klein')).join('');
-  return `<div class="fotoblock-gross">${bild(ids[0], 'foto gross-bild')}</div>${weitere ? `<div class="mehr">${weitere}</div>` : ''}`;
+  const mehrere = ids.length > 1;
+  return `<div class="tb-fotos"><div class="galerie${mehrere ? ' mehrere' : ''}">${ids.map((id) => `<img data-foto="${esc(id)}" data-action="foto-gross" data-id="${esc(id)}" alt="Foto">`).join('')}</div>${mehrere ? `<span class="zaehler">1 von ${ids.length}</span>` : ''}</div>`;
+}
+
+function langesDatum(key) {
+  const d = new Date(`${key}T12:00:00`);
+  const jahr = d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {};
+  return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', ...jahr });
 }
 
 function eintragKarte(e) {
-  if (e.id === editId) {
-    return `<li class="eintrag bearbeiten"><div class="txt">
-      <input class="feld" data-feld="edit-titel" value="${esc(editTitel)}" placeholder="Überschrift" maxlength="80">
-      <textarea class="feld" data-feld="edit" rows="4" maxlength="2000" placeholder="Text">${esc(editText)}</textarea>
-      ${fotosHtml(editFotos, 'edit')}
-      <div class="eintrag-fuss">${fotoKnopf('edit')}
-        <button class="textknopf" data-action="eintrag-speichern" data-id="${esc(e.id)}">Speichern</button>
-        <button class="textknopf leise" data-action="eintrag-abbrechen">Abbrechen</button></div></div></li>`;
-  }
-  const am = datumKey(new Date(e.erstellt));
-  const zeit = am === e.datum
-    ? new Date(e.erstellt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+  const erstellt = new Date(e.erstellt);
+  const zeit = datumKey(erstellt) === e.datum
+    ? `${erstellt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`
     : 'nachgetragen';
   if (e.auto) {
-    return `<li class="eintrag auto"><span class="haken-klein"></span><div class="eintrag-text">${esc(e.text)}<span class="meta">automatisch · ${zeit}</span></div>
-      <button class="textknopf warn" data-action="eintrag-loeschen" data-id="${esc(e.id)}" aria-label="Eintrag löschen">×</button></li>`;
+    return `<li class="tb-auto"><span class="haken-klein"></span><div class="eintrag-text">${esc(e.text)}<span class="meta">${esc(langesDatum(e.datum))}</span></div>
+      <button class="stift" data-action="eintrag-loeschen" data-id="${esc(e.id)}" aria-label="Eintrag löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></li>`;
   }
-  const anzahl = (e.fotos || []).length;
-  return `<li class="eintrag">${fotoStreifen(e.fotos)}
-    <div class="txt">${e.titel ? `<h3 class="eintrag-titel">${esc(e.titel)}</h3>` : ''}${e.text ? `<div class="eintrag-text">${esc(e.text)}</div>` : ''}
-    <div class="eintrag-fuss"><span class="meta">${zeit}${anzahl > 1 ? ` · ${anzahl} Fotos` : ''}</span>
-      <button class="textknopf" data-action="eintrag-edit" data-id="${esc(e.id)}">Bearbeiten</button>
-      <button class="textknopf warn" data-action="eintrag-loeschen" data-id="${esc(e.id)}">Löschen</button></div></div></li>`;
-}
-
-function wochenTage() {
-  const montag = new Date(kalTag.getFullYear(), kalTag.getMonth(), kalTag.getDate() - ((kalTag.getDay() + 6) % 7), 12);
-  return Array.from({ length: 7 }, (_, i) => new Date(montag.getFullYear(), montag.getMonth(), montag.getDate() + i, 12));
+  return `<li class="tb-eintrag">${galerie(e.fotos)}
+    <div class="tb-text"><div class="tb-kopf"><p class="meta">${esc(langesDatum(e.datum))} · ${zeit}</p>
+      <button class="stift" data-action="eintrag-edit" data-id="${esc(e.id)}" aria-label="Eintrag bearbeiten">${STIFT}</button></div>
+      ${e.titel ? `<h3 class="eintrag-titel">${esc(e.titel)}</h3>` : ''}${e.text ? `<div class="eintrag-text">${esc(e.text)}</div>` : ''}</div></li>`;
 }
 
 function viewKalender() {
   const heuteKey = datumKey(new Date());
   const gewaehltKey = datumKey(kalTag);
-  const mitFoto = new Set(store.tagebuch.filter((e) => e.fotos && e.fotos.length).map((e) => e.datum));
   const mitEintrag = new Set(store.tagebuch.map((e) => e.datum));
   const wochentage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<span>${w}</span>`).join('');
-  const zelle = (d) => {
+  const { offset, tage } = monatsraster(kalJahr, kalMonat);
+  let zellen = '<span class="leerzelle"></span>'.repeat(offset);
+  for (let tag = 1; tag <= tage; tag++) {
+    const d = new Date(kalJahr, kalMonat, tag, 12);
     const key = datumKey(d);
-    const punkt = mitFoto.has(key) ? '<i class="punkt foto"></i>' : mitEintrag.has(key) ? '<i class="punkt"></i>' : '';
-    return `<button class="tag${key === heuteKey ? ' heute' : ''}${key === gewaehltKey ? ' gewaehlt' : ''}" data-action="tag" data-datum="${key}" aria-label="${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}">${d.getDate()}${punkt}</button>`;
-  };
-
-  let zellen = '';
-  if (wochenAnsicht) {
-    zellen = wochenTage().map(zelle).join('');
-  } else {
-    const { offset, tage } = monatsraster(kalJahr, kalMonat);
-    zellen = '<span class="leerzelle"></span>'.repeat(offset);
-    for (let tag = 1; tag <= tage; tag++) zellen += zelle(new Date(kalJahr, kalMonat, tag, 12));
+    const voll = mitEintrag.has(key);
+    const klassen = ['tag', voll && 'voll', key === heuteKey && 'heute', key === gewaehltKey && 'gewaehlt'].filter(Boolean).join(' ');
+    zellen += `<button class="${klassen}" data-action="tag" data-datum="${key}" aria-pressed="${key === gewaehltKey}" aria-label="${d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}${voll ? ', mit Eintrag' : ''}"><span>${tag}</span></button>`;
   }
 
-  const eintraege = store.tagebuch.filter((e) => e.datum === gewaehltKey).sort((a, b) => a.erstellt.localeCompare(b.erstellt));
-  const tagTitel = kalTag.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const schritt = wochenAnsicht ? 'woche' : 'monat';
+  // Tagebuch ab dem gewählten Tag rückwärts, neueste Einträge zuerst
+  const bisher = store.tagebuch.filter((e) => e.datum <= gewaehltKey)
+    .sort((a, b) => b.datum.localeCompare(a.datum) || b.erstellt.localeCompare(a.erstellt));
+  const leer = mitEintrag.has(gewaehltKey) ? '' : `<p class="meta">${kalTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}: noch kein Eintrag</p>`;
 
-  return `<div class="monatsnav">
-      <button data-action="${schritt}" data-schritt="-1" aria-label="${wochenAnsicht ? 'Vorherige Woche' : 'Vorheriger Monat'}">‹</button>
-      <h2>${MONATE[kalMonat]} ${kalJahr}</h2>
-      <button data-action="${schritt}" data-schritt="1" aria-label="${wochenAnsicht ? 'Nächste Woche' : 'Nächster Monat'}">›</button>
-    </div>
-    <div class="raster">
+  return `<div class="kalender">
+      <div class="kal-kopf"><h2>${MONATE[kalMonat]} ${kalJahr}</h2>
+        <button data-action="monat" data-schritt="-1" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+        <button data-action="monat" data-schritt="1" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
       <div class="wochentage">${wochentage}</div>
       <div class="tage">${zellen}</div>
     </div>
-    <p class="legende"><span><i class="punkt foto"></i> Eintrag mit Foto</span><span><i class="punkt"></i> Eintrag</span></p>
-    <section class="tagesblatt"><h2>${esc(tagTitel)}</h2>
-      ${eintraege.length ? `<ul class="liste">${eintraege.map(eintragKarte).join('')}</ul>` : '<p class="leer">Noch kein Eintrag für diesen Tag.</p>'}
-      <div class="neu">
-        <input class="feld" data-feld="entwurf-titel" value="${esc(entwurfTitel)}" placeholder="Überschrift" maxlength="80">
-        <textarea class="feld" data-feld="entwurf" rows="3" maxlength="2000" placeholder="Was war im Garten los? Notiz, Beobachtung, Idee …">${esc(entwurf)}</textarea>
-        ${fotosHtml(entwurfFotos, 'neu')}
-        <div class="neu-zeile">${fotoKnopf('neu')}</div>
-        <button class="knopf" data-action="eintrag-neu">Eintrag speichern</button>
-      </div>
+    <section class="tagebuch">
+      <div class="tb-leiste"><div><h2>Tagebuch</h2>${leer}</div>
+        <button class="knopf salbei" data-action="eintrag-neu">${PLUS}Eintrag</button></div>
+      <ul class="tb-liste">${bisher.slice(0, feedMax).map(eintragKarte).join('')}</ul>
+      ${bisher.length > feedMax ? '<button class="knopf leise tb-mehr" data-action="feed-mehr">Ältere Einträge anzeigen</button>' : ''}
     </section>`;
+}
+
+// ---------- Bogen: Tagebucheintrag anlegen oder bearbeiten ----------
+
+function zeigeEintragForm() {
+  const f = eintragForm;
+  const datum = f.id ? f.datum : datumKey(kalTag);
+  sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  aktivesForm = null;
+  oeffnen(`<div class="ein-kopf"><div><h2>${f.id ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h2><p class="meta">${esc(langesDatum(datum))}</p></div>
+      <button class="rund" data-action="schliessen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ein-fotos">${f.fotos.map((id) => `<div class="ein-foto"><img data-foto="${esc(id)}" alt="Foto"><button class="foto-weg" data-action="foto-weg" data-id="${esc(id)}" aria-label="Foto entfernen">×</button></div>`).join('')}
+      <label class="foto-knopf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto<input type="file" accept="image/*" multiple data-feld="ein-fotos"></label></div>
+    <input class="feld" data-feld="ein-titel" value="${esc(f.titel)}" placeholder="Überschrift" aria-label="Überschrift" maxlength="80">
+    <textarea class="feld" data-feld="ein-text" rows="4" maxlength="2000" placeholder="Was ist im Garten passiert?" aria-label="Text">${esc(f.text)}</textarea>
+    <div class="bogen-knoepfe"><button class="knopf salbei" data-action="eintrag-speichern">Eintrag speichern</button>
+      ${f.id ? `<button class="knopf warn" data-action="eintrag-loeschen" data-id="${esc(f.id)}">Eintrag löschen</button>` : ''}</div>`);
+  fotosLaden($sheet, sheetUrls);
+}
+
+// Neu angehängte Fotos eines abgebrochenen Bearbeitens wieder löschen
+function eintragVerwerfen() {
+  const f = eintragForm;
+  eintragForm = null;
+  if (!f || !f.id) return;
+  const alt = new Set(store.tagebuch.find((x) => x.id === f.id)?.fotos || []);
+  for (const id of f.fotos) if (!alt.has(id)) fotoLoeschen(id).catch(() => { /* wird beim nächsten Start aufgeräumt */ });
 }
 
 // ---------- Ansicht: Aufgaben (Monatsleiste, nach Tätigkeit gruppiert) ----------
@@ -314,7 +312,7 @@ function viewBluehen() {
     </div>`;
   }).join('');
 
-  return `<p class="meta">Wann blüht was, und wie lange</p><div class="bluete-tafel">${kopf}${zeilenHtml}</div>`;
+  return `<div class="bluete-tafel">${kopf}${zeilenHtml}</div>`;
 }
 
 // ---------- Ansicht: Garten ----------
@@ -449,7 +447,8 @@ const TITEL = { aufgaben: 'Aufgaben', bluehen: 'Blühkalender', garten: 'Mein Ga
 function render() {
   const heute = new Date();
   $titel.textContent = tab === 'kalender' ? begruessung(heute, store.profil.name) : TITEL[tab];
-  $untertitel.textContent = heute.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  $untertitel.textContent = tab === 'bluehen' ? 'Was blüht wann im Garten' : heute.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('kopf-plus').hidden = tab !== 'bluehen';
   const ansicht = { kalender: viewKalender, aufgaben: viewAufgaben, bluehen: viewBluehen, garten: viewGarten, saatbeutel: viewSaatbeutel, profil: viewProfil }[tab];
   viewUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   $view.innerHTML = ansicht();
@@ -477,6 +476,7 @@ function jahreszeitAnwenden(heute) {
 
 function schliesseSheet() {
   viewer = null;
+  eintragVerwerfen();
   schliessen();
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   aktivesForm = null;
@@ -548,6 +548,37 @@ function zeigeGartenpflanzeForm(id) {
       }
       store.daten.gartenpflanzen.push({ id: `gp-${zufall()}`, art: vorhanden.id, kategorie: w.kategorie || kategorieFuer(vorhanden), bereich: null, anzahl: null, notiz: w.notiz.trim() });
       if (neu) { speichern(); render(); zeigeArtEditor(vorhanden.id); return 'offen'; }
+      return null;
+    },
+  });
+}
+
+// Plus im Blühkalender: Pflanze mit Blütezeit in einem Schritt eintragen
+function zeigeBlueteForm() {
+  zeigeForm({
+    titel: 'Blühende Pflanze hinzufügen',
+    felder: [
+      { name: 'artName', label: 'Pflanzenart', typ: 'text', wert: '', platzhalter: 'z. B. Lavendel' },
+      { name: 'von', label: 'Blüht von', typ: 'select', wert: '06-A', optionen: SLOTS },
+      { name: 'bis', label: 'bis', typ: 'select', wert: '08-E', optionen: SLOTS },
+      { name: 'kategorie', label: 'Gruppe im Garten', typ: 'select', wert: '', optionen: kategorieOptionen(true) },
+      { name: 'notiz', label: 'Notiz (z. B. Farbe, Standort)', typ: 'text', wert: '' },
+    ],
+    onSave: (w) => {
+      const name = w.artName.trim();
+      if (!name) return { fehler: 'Bitte eine Pflanzenart eintragen.' };
+      let art = store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === name.toLowerCase());
+      const imGarten = art && store.daten.gartenpflanzen.some((g) => g.art === art.id);
+      if (imGarten && art.zeitfenster.some((z) => z.taetigkeit === 'bluete')) {
+        return { fehler: `${art.name} steht schon im Blühkalender. Die Blütezeit änderst du unter „Mein Garten“ bei „Zeitfenster“.` };
+      }
+      if (!art) {
+        const typ = w.kategorie === 'baeume' ? 'Baum' : w.kategorie === 'nutzpflanzen' ? 'Gemüse' : 'Blume';
+        art = { id: eindeutigeId(slug(name), store.daten.pflanzenarten), name, typ, geprueft: false, zeitfenster: [] };
+        store.daten.pflanzenarten.push(art);
+      }
+      art.zeitfenster = [...art.zeitfenster.filter((z) => z.taetigkeit !== 'bluete'), { taetigkeit: 'bluete', von: w.von, bis: w.bis, art: 'info' }];
+      if (!imGarten) store.daten.gartenpflanzen.push({ id: `gp-${zufall()}`, art: art.id, kategorie: w.kategorie || kategorieFuer(art), bereich: null, anzahl: null, notiz: w.notiz.trim() });
       return null;
     },
   });
@@ -752,7 +783,8 @@ function fotoWechseln(schritt) {
 function fotoViewerSchliessen() {
   if (viewer) {
     const f = viewer.liste[viewer.i];
-    if (f && f.datum !== datumKey(kalTag)) {
+    if (f && viewer.i !== viewer.start && f.datum !== datumKey(kalTag)) {
+      feedMax = FEED_SCHRITT;
       kalTag = new Date(`${f.datum}T12:00:00`);
       kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();
     }
@@ -878,6 +910,25 @@ function monatsleisteZeigen() {
 
 // Wischen nach links/rechts: Monat (Aufgaben), Tag (Tagebuch) oder Foto (Betrachter)
 let wischStart = null;
+function monatWechseln(schritt) {
+  const d = new Date(kalJahr, kalMonat + schritt, 1, 12);
+  kalMonat = d.getMonth(); kalJahr = d.getFullYear();
+  render();
+}
+function tagWaehlen(key) {
+  kalTag = new Date(`${key}T12:00:00`);
+  kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();
+  feedMax = FEED_SCHRITT;
+  render();
+}
+// Nächster Tag mit Eintrag in Wischrichtung; nach dem letzten Eintrag kommt heute
+function naechsterEintragsTag(r) {
+  const aktuell = datumKey(kalTag);
+  const tage = [...new Set(store.tagebuch.map((e) => e.datum))].sort();
+  if (r < 0) return tage.filter((t) => t < aktuell).pop() || null;
+  const heute = datumKey(new Date());
+  return tage.find((t) => t > aktuell) || (aktuell < heute ? heute : null);
+}
 function wischBeginn(e, erlaubt) {
   wischStart = null;
   if (e.touches.length !== 1 || !erlaubt) return;
@@ -894,10 +945,12 @@ function wischRichtung(e) {
 }
 $app.addEventListener('touchstart', (e) => {
   const ok = (tab === 'aufgaben' && !e.target.closest('#monatschips'))
-    || (tab === 'kalender' && editId === null && !e.target.closest('textarea, input, label, .wochentage, .tage'));
+    || (tab === 'kalender' && !e.target.closest('.galerie.mehrere'));
   wischBeginn(e, ok);
+  if (wischStart) wischStart.kalender = !!e.target.closest('.kalender');
 }, { passive: true });
 $app.addEventListener('touchend', (e) => {
+  const imKalender = !!(wischStart && wischStart.kalender);
   const r = wischRichtung(e);
   if (!r) return;
   if (tab === 'aufgaben') {
@@ -906,9 +959,9 @@ $app.addEventListener('touchend', (e) => {
     aufMonat = neu; erledigteZeigen = false;
     render(); monatsleisteZeigen();
   } else if (tab === 'kalender') {
-    kalTag = new Date(kalTag.getFullYear(), kalTag.getMonth(), kalTag.getDate() + r, 12);
-    kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();
-    render();
+    if (imKalender) { monatWechseln(r); return; }
+    const ziel = naechsterEintragsTag(r);
+    if (ziel) tagWaehlen(ziel);
   }
 }, { passive: true });
 $sheet.addEventListener('touchstart', (e) => wischBeginn(e, !!viewer), { passive: true });
@@ -933,7 +986,8 @@ async function aktion(el) {
       }
       speichern(); render(); break;
     }
-    case 'tag': kalTag = new Date(`${d.datum}T12:00:00`); kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear(); render(); break;
+    case 'tag': tagWaehlen(d.datum); break;
+    case 'feed-mehr': feedMax += FEED_SCHRITT; render(); break;
     case 'aufg-monat': aufMonat = Number(d.k); erledigteZeigen = false; render(); monatsleisteZeigen(); break;
     case 'erledigt-zeigen': erledigteZeigen = !erledigteZeigen; render(); break;
     case 'wichtig':
@@ -944,70 +998,55 @@ async function aktion(el) {
       if (d.quelle === 'pflege') zeigePflegeForm(d.id, d.key);
       else zeigeFensterForm(d.art, Number(d.i), true, d.id, d.key);
       break;
-    case 'woche': {
-      kalTag = new Date(kalTag.getFullYear(), kalTag.getMonth(), kalTag.getDate() + 7 * Number(d.schritt), 12);
-      kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();
-      render(); break;
-    }
-    case 'monat': {
-      kalMonat += Number(d.schritt);
-      if (kalMonat < 0) { kalMonat = 11; kalJahr--; }
-      if (kalMonat > 11) { kalMonat = 0; kalJahr++; }
-      render(); break;
-    }
-    case 'eintrag-neu': {
-      const feld = document.querySelector('[data-feld="entwurf"]');
-      const text = (feld ? feld.value : entwurf).trim();
-      const titel = entwurfTitel.trim();
-      if (!text && !titel && !entwurfFotos.length) { feld?.focus(); break; }
-      store.tagebuch.push({ id: `t-${Date.now().toString(36)}${zufall()}`, datum: datumKey(kalTag), ...(titel ? { titel } : {}), text, erstellt: new Date().toISOString(), ...(entwurfFotos.length ? { fotos: [...entwurfFotos] } : {}) });
-      entwurf = ''; entwurfTitel = ''; entwurfFotos = [];
-      speichern(); render(); break;
-    }
+    case 'monat': monatWechseln(Number(d.schritt)); break;
+    case 'eintrag-neu': eintragForm = entwurf; zeigeEintragForm(); break;
     case 'eintrag-edit': {
       const e = store.tagebuch.find((x) => x.id === d.id);
-      editId = d.id; editFotos = e ? [...(e.fotos || [])] : []; editTitel = e && e.titel ? e.titel : ''; editText = e ? e.text : '';
-      render(); break;
-    }
-    case 'eintrag-abbrechen': {
-      const e = store.tagebuch.find((x) => x.id === editId);
-      const alt = new Set(e ? e.fotos || [] : []);
-      for (const id of editFotos) if (!alt.has(id)) await fotoLoeschen(id);
-      editId = null; editFotos = [];
-      render(); break;
+      if (!e) break;
+      eintragForm = { id: e.id, datum: e.datum, titel: e.titel || '', text: e.text || '', fotos: [...(e.fotos || [])] };
+      zeigeEintragForm(); break;
     }
     case 'eintrag-speichern': {
-      const feld = document.querySelector('[data-feld="edit"]');
-      const text = (feld ? feld.value : editText).trim();
-      const titel = editTitel.trim();
-      const e = store.tagebuch.find((x) => x.id === d.id);
-      if (!e) break;
-      if (!text && !titel && !editFotos.length) { feld?.focus(); break; }
-      for (const id of e.fotos || []) if (!editFotos.includes(id)) await fotoLoeschen(id);
-      e.text = text;
-      if (titel) e.titel = titel; else delete e.titel;
-      if (editFotos.length) e.fotos = [...editFotos]; else delete e.fotos;
-      editId = null; editFotos = [];
-      speichern(); render(); break;
+      const f = eintragForm;
+      if (!f) break;
+      const titel = f.titel.trim();
+      const text = f.text.trim();
+      if (!text && !titel && !f.fotos.length) { $sheet.querySelector('[data-feld="ein-titel"]')?.focus(); break; }
+      if (f.id) {
+        const e = store.tagebuch.find((x) => x.id === f.id);
+        if (!e) break;
+        for (const id of e.fotos || []) if (!f.fotos.includes(id)) await fotoLoeschen(id);
+        e.text = text;
+        if (titel) e.titel = titel; else delete e.titel;
+        if (f.fotos.length) e.fotos = [...f.fotos]; else delete e.fotos;
+      } else {
+        store.tagebuch.push({ id: `t-${Date.now().toString(36)}${zufall()}`, datum: datumKey(kalTag), ...(titel ? { titel } : {}), text, erstellt: new Date().toISOString(), ...(f.fotos.length ? { fotos: [...f.fotos] } : {}) });
+        Object.assign(entwurf, { titel: '', text: '', fotos: [] });
+      }
+      eintragForm = null;
+      speichern(); schliesseSheet(); render(); break;
     }
     case 'eintrag-loeschen':
       if (confirm('Diesen Eintrag löschen?')) {
         const e = store.tagebuch.find((x) => x.id === d.id);
         for (const id of (e && e.fotos) || []) await fotoLoeschen(id);
+        if (eintragForm) schliesseSheet();
         store.tagebuch = store.tagebuch.filter((x) => x.id !== d.id);
         speichern(); render();
       }
       break;
     case 'foto-weg': {
-      const fl = d.ziel === 'neu' ? entwurfFotos : editFotos;
-      const i = fl.indexOf(d.id);
-      if (i >= 0) fl.splice(i, 1);
-      if (d.ziel === 'neu') await fotoLoeschen(d.id);
-      render(); break;
+      const f = eintragForm;
+      if (!f) break;
+      f.fotos = f.fotos.filter((id) => id !== d.id);
+      const gespeichert = f.id && (store.tagebuch.find((x) => x.id === f.id)?.fotos || []).includes(d.id);
+      if (!gespeichert) await fotoLoeschen(d.id);   // gespeicherte Fotos erst beim Speichern löschen
+      zeigeEintragForm(); break;
     }
     case 'foto-gross': zeigeFotoViewer(d.id); break;
     case 'foto-weiter': fotoWechseln(Number(d.schritt)); break;
     case 'foto-zu': fotoViewerSchliessen(); break;
+    case 'bluete-neu': zeigeBlueteForm(); break;
     case 'gp-neu': zeigeGartenpflanzeForm(null); break;
     case 'gp-edit': zeigeGartenpflanzeForm(d.id); break;
     case 'sg-neu': zeigeSaatgutForm(null); break;
@@ -1080,13 +1119,25 @@ $sheet.addEventListener('submit', (e) => {
 
 $sheet.addEventListener('change', sichtbarkeit);
 
-$app.addEventListener('input', (e) => {
-  const f = e.target.dataset && e.target.dataset.feld;
-  if (f === 'entwurf') entwurf = e.target.value;
-  else if (f === 'entwurf-titel') entwurfTitel = e.target.value;
-  else if (f === 'edit') editText = e.target.value;
-  else if (f === 'edit-titel') editTitel = e.target.value;
+$sheet.addEventListener('input', (e) => {
+  if (!eintragForm) return;
+  if (e.target.dataset.feld === 'ein-titel') eintragForm.titel = e.target.value;
+  else if (e.target.dataset.feld === 'ein-text') eintragForm.text = e.target.value;
 });
+$sheet.addEventListener('change', async (e) => {
+  if (!e.target.matches('[data-feld="ein-fotos"]')) return;
+  const dateien = [...e.target.files];
+  e.target.value = '';
+  await fotosHinzufuegen(dateien);
+});
+
+// Zähler „1 von 3“ beim Blättern in der Galerie
+$view.addEventListener('scroll', (e) => {
+  const g = e.target;
+  if (!g.classList || !g.classList.contains('mehrere')) return;
+  const n = g.children.length;
+  g.parentElement.querySelector('.zaehler').textContent = `${Math.min(n, Math.round(g.scrollLeft / g.clientWidth) + 1)} von ${n}`;
+}, true);
 
 $app.addEventListener('toggle', (e) => {
   const d = e.target;
@@ -1101,11 +1152,6 @@ $app.addEventListener('change', async (e) => {
     store.profil.name = t.value.trim();
     speichern();
     $titel.textContent = tab === 'kalender' ? begruessung(new Date(), store.profil.name) : TITEL[tab];
-  } else if (t.matches('[data-feld="foto-neu"], [data-feld="foto-edit"]')) {
-    const ziel = t.dataset.feld === 'foto-neu' ? 'neu' : 'edit';
-    const dateien = [...t.files];
-    t.value = '';
-    await fotosHinzufuegen(dateien, ziel);
   } else if (t.matches('[data-feld="import-datei"]')) {
     const datei = t.files[0];
     t.value = '';
