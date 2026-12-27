@@ -1,26 +1,29 @@
 :root {
-  --bg: #f5f2e8;
-  --karte: #ffffff;
-  --text: #1f2a22;
-  --leise: #66756a;
-  --linie: #e3dfd0;
-  --gruen: #2f6b3a;
-  --gruen-hell: #e3efe2;
-  --terra: #b85a2b;
-  --radius: 14px;
-  --nav-h: 64px;
+  --bg: #f4f1ee;
+  --karte: #eae7e3;
+  --knopf: #dddad5;
+  --text: #2a2826;
+  --leise: #8b8681;
+  --linie: rgba(42, 40, 38, 0.10);
+  --gruen: #2a2826;
+  --gruen-hell: #dddad5;
+  --terra: #c4553f;
+  --radius: 20px;
+  --nav-h: 92px;
+  --serif: ui-serif, "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141a16;
-    --karte: #1d2620;
-    --text: #e8eee9;
-    --leise: #93a396;
-    --linie: #2c382f;
-    --gruen: #7cc489;
-    --gruen-hell: #243a2a;
-    --terra: #e08a58;
+    --bg: #1b1a19;
+    --karte: #272524;
+    --knopf: #3a3735;
+    --text: #f2efeb;
+    --leise: #9a948e;
+    --linie: rgba(242, 239, 235, 0.12);
+    --gruen: #f2efeb;
+    --gruen-hell: #3a3735;
+    --terra: #e8806a;
   }
 }
 
@@ -236,12 +239,6 @@ details.monat { scroll-margin-top: 10px; }
 .neu-zeile { display: flex; }
 img.gross { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: var(--linie); }
 
-/* Jahreszeiten (nur im hellen Modus) */
-@media (prefers-color-scheme: light) {
-  [data-saison="fruehling"] { --bg:#e6f5dc; --karte:#ffffff; --text:#243d1c; --leise:#587050; --linie:#cde3c0; --gruen:#3f8a2e; --gruen-hell:#cbe9b8; }
-  [data-saison="sommer"] { --bg:#86be78; --karte:#f5faf0; --text:#10300f; --leise:#3a5a37; --linie:#6aa45c; --gruen:#2a7227; --gruen-hell:#6fb361; --terra:#b83a1f; }
-  [data-saison="herbst"] { --bg:#f6e3c8; --karte:#fff8ec; --text:#4a2a12; --leise:#7a5a3a; --linie:#e2c9a3; --gruen:#a84b1a; --gruen-hell:#f0cda0; --terra:#8a3d15; }
-}
 
 /* Hintergrund-Dekoration der Startseite */
 #deko { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: none; }
@@ -306,3 +303,115 @@ body.fix-kopf .aufg-fix { position: sticky; top: var(--kopf-h, 80px); z-index: 5
 .foto-nav { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; }
 .foto-nav .knopf { font-size: 1.3rem; }
 .foto-nav .knopf:disabled { opacity: 0.35; }
+
+/* ===== Design im Stil der Reado-App: warm-neutral, große Rundungen, keine Rahmen ===== */
+body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; letter-spacing: -0.005em; }
+h1, .eintrag-titel, .aufg-kopf h2, .monatsnav h2, .karten-titel, .sheet-inhalt h2, .leer-karte b { font-family: var(--serif); font-weight: 700; letter-spacing: -0.01em; }
+h1 { font-size: 2rem; line-height: 1.1; }
+h2 { font-size: 1.45rem; font-weight: 500; margin: 0 0 12px; letter-spacing: -0.015em; }
+h3 { font-size: 0.85rem; }
+.klein { font-size: 0.95rem; }
+main { padding: 14px 18px 0; }
+section { margin-top: 26px; }
+
+/* Kopfzeile */
+header { padding: calc(env(safe-area-inset-top) + 20px) 20px 16px; border-bottom: 1px solid var(--linie); align-items: center; }
+#untertitel { font-size: 1.05rem; }
+.profil { background: #333130; border: 0; width: 52px; height: 52px; }
+.profil svg { stroke: #d4d0cb; stroke-width: 1.7; }
+.profil[aria-current="page"] { box-shadow: 0 0 0 3px var(--linie); }
+.profil[aria-current="page"] svg { stroke: #fff; }
+
+/* Karten: kein Rahmen, große Rundung */
+.raster, details.karte, details.erledigt-box, .eintrag, .gruppe, .opt, .fensterzeile, .leer, .leer-karte, .hinweis-box {
+  border: 0; border-radius: 26px; background: var(--karte);
+}
+.leer, .leer-karte { padding: 22px 20px; }
+.gruppe, .opt, .eintrag, details.karte { margin-bottom: 14px; }
+.gruppe h3 { padding: 16px 20px 6px; font-size: 0.78rem; }
+.zeile { padding: 12px 10px 12px 20px; border-top: 1px solid var(--linie); }
+.gruppe h3 + .zeile { border-top: 0; }
+.opt > button { padding: 14px 20px; min-height: 52px; }
+.opt .inh { border-top: 1px solid var(--linie); }
+details summary { padding: 16px 44px 16px 10px; }
+details summary::after { right: 22px; }
+.karten-inhalt { padding: 0 20px 16px; border-top: 1px solid var(--linie); }
+.monat-inhalt { border-top: 1px solid var(--linie); }
+.eintrag .txt { padding: 16px 20px; }
+.eintrag-titel { font-size: 1.25rem; }
+.eintrag.auto { padding: 14px 20px; }
+.raster { padding: 14px 10px 10px; }
+.wichtig-gruppe { background: var(--karte); box-shadow: inset 0 0 0 2px var(--text); }
+.wichtig-gruppe h3 { color: var(--text); }
+.zeile.wichtig { background: var(--knopf); }
+.fensterzeile { padding: 14px 18px; }
+
+/* Chips */
+.chip { background: var(--knopf); color: var(--text); padding: 2px 10px; }
+.chip.gruen { background: #343130; color: #f4f1ee; }
+
+/* Buttons: dunkle Pille, graue Pille, runde graue Knöpfe */
+.knopf { border: 0; border-radius: 999px; padding: 15px 22px; min-height: 52px; background: #2a2826; color: #f4f1ee; font-weight: 600; }
+.knopf.leise, .knopf.klein, .neu-aufgabe { background: var(--knopf); color: var(--text); border: 0; }
+.knopf.warn { background: var(--knopf); color: var(--terra); border: 0; }
+.knopf.klein { padding: 11px 20px; min-height: 44px; font-size: 0.95rem; }
+.knopf.oben { margin: 4px 0 24px; }
+.neu-aufgabe { width: 100%; min-height: 52px; }
+@media (prefers-color-scheme: dark) { .knopf { background: #f2efeb; color: #1b1a19; } .chip.gruen { background: #f2efeb; color: #1b1a19; } .profil { background: #3a3735; } }
+.textknopf { color: var(--text); font-weight: 600; }
+.textknopf.warn { color: var(--terra); }
+.aufg-fuss button, .fuss button { color: var(--text); }
+.monatsnav > button:not(.ansicht) { border: 0; background: var(--knopf); width: 46px; height: 46px; }
+.monatsnav .ansicht { border: 0; background: var(--knopf); color: var(--text); height: 40px; padding: 0 18px; }
+.stift { color: var(--leise); }
+.foto-weg { background: #2a2826; }
+
+/* Eingabefelder */
+.feld, .fl input[type="text"], .fl input[type="number"], .fl select, .fl textarea {
+  border: 0; background: var(--karte); border-radius: 20px; padding: 14px 18px; min-height: 52px; color: var(--text);
+}
+.fl { font-size: 0.9rem; }
+.fl-check input { accent-color: #2a2826; }
+.sheet-inhalt { background: var(--bg); border-radius: 32px 32px 0 0; padding: 26px 20px calc(env(safe-area-inset-bottom) + 24px); }
+.sheet-inhalt .feld, .sheet-inhalt .fl input, .sheet-inhalt .fl select, .sheet-inhalt .fl textarea { background: var(--karte); }
+#sheet { background: rgba(20, 18, 16, 0.45); }
+
+/* Haken */
+.haken { border-color: var(--text); }
+.haken[aria-pressed="true"] { background: var(--text); }
+.haken-klein { border-color: var(--text); }
+
+/* Kalender */
+.tag.heute { box-shadow: inset 0 0 0 2px var(--text); }
+.tag.gewaehlt { background: var(--knopf); }
+.tag.gewaehlt.heute { background: transparent; box-shadow: inset 0 0 0 2px var(--text); }
+.punkt.foto { background: var(--text); }
+
+/* Monatsleiste der Aufgaben als Segment-Pille */
+.monatschips { background: var(--karte); border-radius: 999px; padding: 6px; gap: 2px; margin-bottom: 12px; }
+.monatschips button { border: 0; background: transparent; color: var(--leise); min-height: 44px; padding: 0 18px; font-size: 1rem; }
+.monatschips button[aria-pressed="true"] { background: var(--knopf); color: var(--text); font-weight: 500; }
+.aufg-kopf h2 { font-size: 1.5rem; }
+body.fix-kopf .aufg-fix { margin: 0 -18px 8px; padding: 0 18px; }
+
+/* Blühkalender */
+.spur { border: 0; background-color: var(--karte); height: 18px; border-radius: 9px; }
+
+/* Schwebende Navigationsleiste */
+#tabs {
+  left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 12px); transform: translateX(-50%);
+  width: calc(100% - 32px); max-width: 608px;
+  height: 68px; padding: 6px; gap: 2px;
+  background: rgba(244, 241, 238, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.65); border-radius: 999px;
+  box-shadow: 0 10px 34px rgba(42, 40, 38, 0.16);
+}
+#tabs button { height: 54px; border-radius: 999px; color: var(--text); }
+#tabs button[aria-current="page"] { background: rgba(42, 40, 38, 0.10); color: var(--text); }
+#tabs button[aria-current="page"] svg { stroke-width: 2; }
+@media (prefers-color-scheme: dark) {
+  #tabs { background: rgba(39, 37, 36, 0.72); border-color: rgba(255, 255, 255, 0.10); box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45); }
+  #tabs button[aria-current="page"] { background: rgba(255, 255, 255, 0.12); }
+}
+.karten-titel { font-size: 1.12rem; }

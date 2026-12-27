@@ -62,3 +62,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.10.0
 - Aufgaben: „Dieses Jahr überspringen“, Kopfzeile und Monatsleiste bleiben beim Scrollen stehen.
 - Tagebuch: Tage per Wischen wechseln, Foto-Betrachter wischt durch alle Fotos aller Tage.
+
+## Version 0.11.0
+- Neues Design im Stil der Reado-App: warm-neutrale Farben, große Rundungen ohne Rahmen, Serifenschrift für Überschriften, Pillen-Buttons, schwebende Navigation. Jahreszeiten-Farben ruhen, die Hintergrund-Deko bleibt.

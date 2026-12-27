@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.10.0';
+const APP_VERSION = '0.11.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -469,7 +469,7 @@ function jahreszeitAnwenden(heute) {
     document.documentElement.dataset.saison = saison;
     $deko.innerHTML = deko(saison);
     const dunkel = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (!dunkel) document.querySelector('meta[name="theme-color"]').setAttribute('content', themeFarbe(saison));
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', dunkel ? '#1b1a19' : '#f4f1ee');
   }
   document.body.classList.toggle('mit-deko', tab === 'kalender');
   document.body.classList.toggle('fix-kopf', tab === 'aufgaben');
