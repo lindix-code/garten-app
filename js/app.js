@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.11.1';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -29,7 +29,7 @@ let editFotos = [];
 let editTitel = '';
 let editText = '';
 let entwurfTitel = '';
-let wochenAnsicht = false;
+const wochenAnsicht = false;
 let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
 let erledigteZeigen = false;
 let optionalOffen = false;
@@ -202,7 +202,6 @@ function viewKalender() {
   return `<div class="monatsnav">
       <button data-action="${schritt}" data-schritt="-1" aria-label="${wochenAnsicht ? 'Vorherige Woche' : 'Vorheriger Monat'}">‹</button>
       <h2>${MONATE[kalMonat]} ${kalJahr}</h2>
-      <button class="ansicht" data-action="ansicht">${wochenAnsicht ? 'Monat' : 'Woche'}</button>
       <button data-action="${schritt}" data-schritt="1" aria-label="${wochenAnsicht ? 'Nächste Woche' : 'Nächster Monat'}">›</button>
     </div>
     <div class="raster">
@@ -945,7 +944,6 @@ async function aktion(el) {
       if (d.quelle === 'pflege') zeigePflegeForm(d.id, d.key);
       else zeigeFensterForm(d.art, Number(d.i), true, d.id, d.key);
       break;
-    case 'ansicht': wochenAnsicht = !wochenAnsicht; render(); break;
     case 'woche': {
       kalTag = new Date(kalTag.getFullYear(), kalTag.getMonth(), kalTag.getDate() + 7 * Number(d.schritt), 12);
       kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();

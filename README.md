@@ -65,3 +65,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.11.0
 - Neues Design im Stil der Reado-App: warm-neutrale Farben, große Rundungen ohne Rahmen, Serifenschrift für Überschriften, Pillen-Buttons, schwebende Navigation. Jahreszeiten-Farben ruhen, die Hintergrund-Deko bleibt.
+
+## Version 0.11.1
+- Kalender zeigt immer den vollen Monat, der Wochen-Umschalter ist entfernt.
