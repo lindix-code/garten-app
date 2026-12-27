@@ -9,7 +9,7 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.11.1';
+const APP_VERSION = '0.11.2';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];

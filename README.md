@@ -68,3 +68,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.11.1
 - Kalender zeigt immer den vollen Monat, der Wochen-Umschalter ist entfernt.
+
+## Version 0.11.2
+- Akzentfarben der Palette "Salbei" ergänzt (Salbei, Schiefer, Lachs, Khaki, Blaugrau, Mauve, Sand).

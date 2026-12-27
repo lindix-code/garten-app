@@ -8,6 +8,7 @@
   --gruen: #2a2826;
   --gruen-hell: #dddad5;
   --terra: #c4553f;
+  --salbei: #a6c3a7; --salbei-hell: #dfe8dc; --schiefer: #62727f; --lachs: #e28f81; --khaki: #c5c5a3; --blau: #8c9cab; --mauve: #b298b3; --sand: #c8a893;
   --radius: 20px;
   --nav-h: 92px;
   --serif: ui-serif, "New York", "Iowan Old Style", "Source Serif 4", Georgia, serif;
@@ -24,6 +25,7 @@
     --gruen: #f2efeb;
     --gruen-hell: #3a3735;
     --terra: #e8806a;
+    --salbei-hell: #34403a;
   }
 }
 
@@ -415,3 +417,19 @@ body.fix-kopf .aufg-fix { margin: 0 -18px 8px; padding: 0 18px; }
   #tabs button[aria-current="page"] { background: rgba(255, 255, 255, 0.12); }
 }
 .karten-titel { font-size: 1.12rem; }
+
+/* Akzentfarben: Palette "Salbei" */
+.c0 { background: var(--lachs); } .c1 { background: var(--sand); } .c2 { background: var(--mauve); }
+.c3 { background: var(--blau); } .c4 { background: var(--khaki); } .c5 { background: var(--salbei); }
+.punkt.foto { background: var(--salbei); }
+.punkt { background: var(--lachs); }
+.tag.heute, .tag.gewaehlt.heute { box-shadow: inset 0 0 0 2px var(--salbei); }
+.tag.gewaehlt { background: var(--salbei-hell); }
+.hinweis-box, .zeile.wichtig { background: var(--salbei-hell); }
+.wichtig-gruppe { border-color: var(--salbei); }
+.stern[aria-pressed="true"] { color: var(--lachs); }
+.heute { background: var(--lachs); }
+#tabs button[aria-current="page"] { background: rgba(166,195,167,.38); }
+.haken[aria-pressed="true"] { background: var(--salbei); border-color: var(--salbei); }
+.monatschips button[aria-pressed="true"] { background: var(--salbei); border-color: var(--salbei); color: #2a2826; }
+.profil[aria-current="page"] { border-color: var(--salbei); }

@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.11.1';
+const CACHE = 'garten-app-0.11.2';
 const DATEIEN = [
   './',
   'index.html',
