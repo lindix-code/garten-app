@@ -14,7 +14,7 @@ export const PFLANZEN = {
     quelle: 'Utopia, Gartenjournal, toom',
   },
   narzisse: {
-    bild: 'narzisse', latein: 'Narcissus',
+    bild: 'narzisse2', latein: 'Narcissus',
     steckbrief: [['Standort', 'Sonnig, nicht zu nass'], ['Gießen', 'Gleichmäßig feucht, keine Staunässe'], ['Pflanztiefe', '10 bis 15 cm'], ['Giftig', 'Ja, alle Teile']],
     wissen: [
       ['Nach der Blüte', 'Verblühtes entfernen und das Laub stehen lassen, bis es ganz vergilbt ist.'],
@@ -156,7 +156,7 @@ export const PFLANZEN = {
     quelle: 'Thompson & Morgan, Samentütchen',
   },
   zierkirsche: {
-    bild: 'zierkirsche', latein: 'Prunus',
+    bild: 'zierkirsche2', latein: 'Prunus',
     steckbrief: [['Standort', 'Sonnig'], ['Gießen', 'Bei Trockenheit, keine Staunässe'], ['Boden', 'Tiefgründig, humos, durchlässig'], ['Düngen', 'Einmal im Frühjahr']],
     wissen: [
       ['Schneiden', 'So wenig wie möglich. Nur kranke oder störende Äste entfernen, nach der Blüte oder im Sommer.'],
@@ -165,7 +165,7 @@ export const PFLANZEN = {
     quelle: 'Gartenjournal',
   },
   flieder: {
-    bild: 'flieder', latein: 'Syringa vulgaris',
+    bild: 'flieder2', latein: 'Syringa vulgaris',
     steckbrief: [['Standort', 'Sonnig bis halbschattig'], ['Gießen', 'In den ersten Jahren regelmäßig'], ['Boden', 'Nährstoffreich, gern kalkhaltig'], ['Winterhart', 'Ja']],
     wissen: [
       ['Schneiden', 'Verblühte Rispen direkt nach der Blüte entfernen. Die Knospen für das nächste Jahr bilden sich schon im Jahr davor, deshalb nicht stark zurückschneiden.'],

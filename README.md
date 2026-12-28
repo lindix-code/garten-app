@@ -126,3 +126,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.19.0
 - Jahreszeiten im Garten: Rad mit den zehn phänologischen Jahreszeiten (`js/jahreszeiten.js`), eigene Seite unter Anleitungen, Name im Tagebuch-Kopf und je Monat in den Aufgaben. Ausführliche Infos bisher zu Vorfrühling und Erstfrühling, weitere lassen sich in derselben Form ergänzen.
+
+## Version 0.19.1
+- Probe: eigene Bilder für Flieder, Zierkirsche und Narzisse (`bilder/*2.jpg`, groß als `*2-gross.jpg`). Die Zeichnungen liegen weiter in `bilder/`. Zurück: in `js/wiki.js` die 2 am Bildnamen entfernen und die Dateien in `sw.js` wieder eintragen.

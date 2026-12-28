@@ -181,7 +181,7 @@ test('Wiki: Bilder, Anleitungen und Offline-Liste sind vollständig', async () =
   for (const id of Object.keys(PFLANZEN)) assert.ok(arten.has(id), id);
   for (const gp of daten.gartenpflanzen) assert.ok(PFLANZEN[gp.art], gp.art);
   for (const w of Object.values(PFLANZEN)) if (w.anleitung) assert.ok(ANLEITUNGEN.some((a) => a.id === w.anleitung), w.anleitung);
-  const bilder = [bildName('gibt-es-nicht'), ...Object.values(PFLANZEN).map((w) => w.bild), ...ANLEITUNGEN.map((a) => a.bild)].flatMap((b) => [`${b}.jpg`, `${b}.svg`]);
+  const bilder = [bildName('gibt-es-nicht'), ...Object.values(PFLANZEN).map((w) => w.bild), ...ANLEITUNGEN.map((a) => a.bild)].flatMap((b) => [`${b}.jpg`, b.endsWith('2') ? `${b}-gross.jpg` : `${b}.svg`]);
   for (const b of [...bilder, ...ANLEITUNGEN[0].schichten.map((s) => `${s[0]}.svg`)]) assert.ok(sw.includes(`'bilder/${b}'`), b);
   for (const [, datei] of sw.matchAll(/^ {2}'([^']+)',$/gm)) if (datei !== './') readFileSync(new URL(`../${datei}`, import.meta.url));
 });
