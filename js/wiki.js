@@ -43,7 +43,7 @@ export const PFLANZEN = {
     quelle: 'toom',
   },
   schluesselblume: {
-    bild: 'schluesselblume', latein: 'Primula veris',
+    bild: 'schluesselblume2', latein: 'Primula veris',
     steckbrief: [['Standort', 'Sonnig bis halbschattig'], ['Gießen', 'Frisch bis feucht halten'], ['Boden', 'Durchlässig, kalkhaltig'], ['Winterhart', 'Bis etwa −28 °C']],
     wissen: [
       ['Vermehren', 'Sie sät sich selbst aus. Große Bestände lassen sich nach der Blüte teilen.'],
@@ -62,7 +62,7 @@ export const PFLANZEN = {
     quelle: 'NaturaDB, Gartenjournal', anleitung: 'stauden-teilen',
   },
   schwertlilie: {
-    bild: 'schwertlilie', latein: 'Iris',
+    bild: 'schwertlilie2', latein: 'Iris',
     steckbrief: [['Standort', 'Volle Sonne, mindestens 6 Stunden'], ['Gießen', 'Nur im ersten Jahr regelmäßig'], ['Boden', 'Warm, trocken, durchlässig'], ['Abstand', 'Etwa 40 cm']],
     wissen: [
       ['Flach pflanzen', 'Das Rhizom liegt fast an der Oberfläche und wird nur leicht mit Erde bedeckt.'],
@@ -72,7 +72,7 @@ export const PFLANZEN = {
     quelle: 'Gartenjournal', anleitung: 'stauden-teilen',
   },
   rose: {
-    bild: 'rose', latein: 'Rosa',
+    bild: 'rose2', latein: 'Rosa',
     steckbrief: [['Standort', 'Sonnig und geschützt'], ['Gießen', 'Mäßig feucht, kalkarmes Wasser'], ['Kübel', 'Mindestens 50 cm hoch'], ['Winterhart', 'Im Kübel nur mit Schutz']],
     wissen: [
       ['Winterschutz', 'Den Kübel mit Jute umhüllen, auf Holz oder Styropor stellen und an einen geschützten Platz rücken.'],
@@ -94,7 +94,7 @@ export const PFLANZEN = {
     quelle: 'Utopia, NaturaDB',
   },
   'fette-henne': {
-    bild: 'fettehenne', latein: 'Sedum',
+    bild: 'fettehenne2', latein: 'Sedum',
     steckbrief: [['Standort', 'Warm und sonnig'], ['Gießen', 'Nur bei großer Trockenheit'], ['Boden', 'Durchlässig, sandig'], ['Winterhart', 'Bis etwa −23 °C']],
     wissen: [
       ['Im Winter stehen lassen', 'Die Stängel bleiben bis zum zeitigen Frühjahr stehen und werden dann bodennah abgeschnitten.'],
@@ -297,7 +297,7 @@ export const ANLEITUNGEN = [
     quelle: 'Utopia',
   },
   {
-    id: 'stauden-teilen', titel: 'Stauden teilen', bild: 'schwertlilie',
+    id: 'stauden-teilen', titel: 'Stauden teilen', bild: 'schwertlilie2',
     kurz: 'Schwertlilien und Primeln verjüngen',
     wann: 'Alle drei bis fünf Jahre. Primeln nach der Blüte, Schwertlilien im Spätsommer',
     schritte: [

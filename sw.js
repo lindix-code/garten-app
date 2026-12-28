@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.19.1';
+const CACHE = 'garten-app-0.19.2';
 // Texterkennung für den Tütchen-Scan: wird erst beim ersten Scan geladen und bleibt über App-Versionen hinweg liegen.
 // Nur bei einer neuen Fassung in vendor/tesseract/ den Namen ändern.
 const SCAN_CACHE = 'garten-scan-1';
@@ -33,8 +33,8 @@ const DATEIEN = [
   'bilder/baldrian.svg',
   'bilder/erdbeere.jpg',
   'bilder/erdbeere.svg',
-  'bilder/fettehenne.jpg',
-  'bilder/fettehenne.svg',
+  'bilder/fettehenne2.jpg',
+  'bilder/fettehenne2-gross.jpg',
   'bilder/flieder2.jpg',
   'bilder/flieder2-gross.jpg',
   'bilder/gruen.jpg',
@@ -59,16 +59,16 @@ const DATEIEN = [
   'bilder/riesenmohn.svg',
   'bilder/ringelblume.jpg',
   'bilder/ringelblume.svg',
-  'bilder/rose.jpg',
-  'bilder/rose.svg',
+  'bilder/rose2.jpg',
+  'bilder/rose2-gross.jpg',
   'bilder/schicht1.svg',
   'bilder/schicht2.svg',
   'bilder/schicht3.svg',
   'bilder/schicht4.svg',
-  'bilder/schluesselblume.jpg',
-  'bilder/schluesselblume.svg',
-  'bilder/schwertlilie.jpg',
-  'bilder/schwertlilie.svg',
+  'bilder/schluesselblume2.jpg',
+  'bilder/schluesselblume2-gross.jpg',
+  'bilder/schwertlilie2.jpg',
+  'bilder/schwertlilie2-gross.jpg',
   'bilder/sonnenhut.jpg',
   'bilder/sonnenhut.svg',
   'bilder/tulpe.jpg',

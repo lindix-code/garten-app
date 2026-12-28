@@ -16,7 +16,7 @@ import { JAHRESZEITEN, dauer, letzterTag, jahreszeitAm, naechsteJahreszeit, jahr
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.19.1';
+const APP_VERSION = '0.19.2';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];
@@ -533,9 +533,8 @@ function wikiAnleitungen() {
     ${rest.map((a) => `<button class="anl-klein" data-action="wiki-anleitung" data-id="${a.id}"><img src="bilder/${a.bild}.jpg" alt=""><span><b>${esc(a.titel)}</b><em>${esc(a.kurz)}</em></span></button>`).join('')}</div>`;
 }
 
-// Lindas eigene Bilder (Probe) sind Fotodateien, die gezeichneten liegen daneben als SVG. Zurück zur Zeichnung: in js/wiki.js die 2 am Namen entfernen.
-const EIGENE_BILDER = new Set(['flieder2', 'zierkirsche2', 'narzisse2']);
-const held = (bild) => `<div class="held"><img src="bilder/${EIGENE_BILDER.has(bild) ? `${bild}-gross.jpg` : `${bild}.svg`}" alt=""><button class="rund" data-action="wiki-zurueck" aria-label="Zurück">${ZURUECK}</button></div>`;
+// Eigene Bilder (Name endet auf 2) sind Fotodateien, die gezeichneten liegen daneben als SVG. Zurück zur Zeichnung: in js/wiki.js die 2 am Namen entfernen.
+const held = (bild) => `<div class="held"><img src="bilder/${bild.endsWith('2') ? `${bild}-gross.jpg` : `${bild}.svg`}" alt=""><button class="rund" data-action="wiki-zurueck" aria-label="Zurück">${ZURUECK}</button></div>`;
 const wissenHtml = (paare) => paare.map(([titel, text]) => `<div class="wiki-absatz"><h3>${esc(titel)}</h3><p>${esc(text)}</p></div>`).join('');
 const quelleHtml = (q) => (q ? `<p class="wiki-quelle">${q.includes(',') ? 'Quellen' : 'Quelle'}: ${esc(q)}</p>` : '');
 

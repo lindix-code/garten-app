@@ -129,3 +129,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.19.1
 - Probe: eigene Bilder für Flieder, Zierkirsche und Narzisse (`bilder/*2.jpg`, groß als `*2-gross.jpg`). Die Zeichnungen liegen weiter in `bilder/`. Zurück: in `js/wiki.js` die 2 am Bildnamen entfernen und die Dateien in `sw.js` wieder eintragen.
+
+## Version 0.19.2
+- Eigene Bilder auch für Rose, Schwertlilie, Fette Henne und Schlüsselblume.
