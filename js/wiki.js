@@ -124,6 +124,26 @@ export const PFLANZEN = {
     ],
     quelle: 'Gartenjournal, Utopia',
   },
+  riesenmohn: {
+    bild: 'riesenmohn', latein: 'Papaver orientale',
+    steckbrief: [['Standort', 'Sonnig'], ['Abstand', '40 × 50 cm'], ['Höhe', '80 bis 100 cm'], ['Lebensdauer', 'Mehrjährig']],
+    wissen: [
+      ['Nach der Blüte', 'Er zieht sich ganz in den Boden zurück und treibt im Herbst wieder aus. Die Stelle im Beet am besten markieren.'],
+      ['Für die Vase', 'Schneiden, sobald die Knospen erste Farbe zeigen, und die Stielenden kurz mit einem Feuerzeug anbrennen.'],
+      ['Nicht essen', 'Der Verzehr kann der Gesundheit schaden.'],
+    ],
+    quelle: 'Kiepenkerl, Samentütchen',
+  },
+  'roter-sonnenhut': {
+    bild: 'sonnenhut', latein: 'Echinacea purpurea',
+    steckbrief: [['Standort', 'Sonnig'], ['Boden', 'Nährstoffreich, nicht zu feucht'], ['Höhe', 'Etwa 100 cm'], ['Lebensdauer', 'Mehrjährig']],
+    wissen: [
+      ['Für Insekten', 'Die Blüten locken Bienen, Hummeln und Schmetterlinge an.'],
+      ['Blüte', 'Er blüht meist ab dem zweiten Jahr, frühe Aussaaten schon im ersten.'],
+      ['Trockenheit', 'Verträgt er gut. Die Blüten halten lange, auch in der Vase.'],
+    ],
+    quelle: 'Sperli, Samentütchen',
+  },
   zierkirsche: {
     bild: 'zierkirsche', latein: 'Prunus',
     steckbrief: [['Standort', 'Sonnig'], ['Gießen', 'Bei Trockenheit, keine Staunässe'], ['Boden', 'Tiefgründig, humos, durchlässig'], ['Düngen', 'Einmal im Frühjahr']],

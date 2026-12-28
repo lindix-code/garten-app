@@ -8,9 +8,11 @@ import {
 import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDataUrl, ausDataUrl } from './fotos.js';
 import { deko, themeFarbe } from './deko.js';
 import { PFLANZEN, ANLEITUNGEN, bildName } from './wiki.js';
+import { nachtragen } from './nachtraege.js';
+import { liesTuete } from './tuete.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.13.0';
+const APP_VERSION = '0.14.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -33,6 +35,8 @@ let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
 let erledigteZeigen = false;
 let optionalOffen = false;
 const wiki = { seite: 'pflanzen', filter: '', suche: '', pflanze: null, anleitung: null, sortieren: false, alleNotizen: false, scroll: 0 };   // Zustand von „Mein Garten“
+let scan = null;                 // laufender Tütchen-Scan: { fotos, text, sgId, schritt }
+let saatOffen = null;            // nach dem Scan aufgeklappter Eintrag
 let viewer = null;               // { liste: [{id, datum, titel}], i }
 let aktivesForm = null;
 let artEditId = null;
@@ -58,6 +62,7 @@ function migrieren() {
   d.projekte ||= [];
   d.pflege ||= [];
   d.saatgut ||= [];
+  nachtragen(store);
   const arten = indexById(d.pflanzenarten);
   for (const gp of d.gartenpflanzen) {
     if (!gp.kategorie && arten[gp.art]) gp.kategorie = kategorieFuer(arten[gp.art]);
@@ -120,9 +125,11 @@ async function fotosHinzufuegen(dateien) {
   if (eintragForm === form) zeigeEintragForm();
 }
 
+const benutzteFotos = () => new Set([...store.tagebuch, ...store.daten.saatgut].flatMap((e) => e.fotos || []));
+
 async function verwaisteFotosLoeschen() {
   try {
-    const benutzt = new Set(store.tagebuch.flatMap((e) => e.fotos || []));
+    const benutzt = benutzteFotos();
     for (const id of await alleFotoIds()) if (!benutzt.has(id)) await fotoLoeschen(id);
   } catch (e) { /* ohne Fotospeicher weitermachen */ }
 }
@@ -130,6 +137,7 @@ async function verwaisteFotosLoeschen() {
 // ---------- Ansicht: Gartentagebuch (Startseite) ----------
 
 const STIFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const KAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 function galerie(ids) {
@@ -499,25 +507,28 @@ function wikiZurueck() {
 
 function viewSaatbeutel() {
   const slot = todaySlot(new Date());
-  let html = '<button class="knopf klein oben" data-action="sg-neu">+ Saatgut hinzufügen</button><section>';
+  let html = `<div class="saat-knoepfe"><button class="knopf salbei" data-action="scan-neu">${KAMERA}Tütchen scannen</button><button class="knopf leise" data-action="sg-neu">Von Hand</button></div><section>`;
   if (!store.daten.saatgut.length) html += '<p class="leer">Noch kein Saatgut eingetragen.</p>';
   for (const sg of store.daten.saatgut) {
     const art = artVon(sg.art);
     if (!art) continue;
     const fenster = art.zeitfenster.filter((w) => w.art === 'pflicht' && SAAT.includes(w.taetigkeit));
     const aktiv = fenster.find((w) => isActive(w, slot));
-    const zeilen = [...fenster].sort((a, b) => parseSlot(a.von) - parseSlot(b.von))
+    const zeilen = art.zeitfenster.filter((w) => fenster.includes(w) || ['bluete', 'ernten'].includes(w.taetigkeit)).sort((a, b) => parseSlot(a.von) - parseSlot(b.von))
       .map((w) => `<li><strong>${esc(tl(w.taetigkeit).label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
-    const angaben = [sg.menge ? `Menge: ${sg.menge}` : '', sg.haltbar_bis ? `Haltbar bis: ${sg.haltbar_bis}` : ''].filter(Boolean).join(' · ');
-    html += `<details class="karte">
-      <summary><span class="st"><span class="karten-titel">${esc(art.name)}${sg.sorte ? ' · ' + esc(sg.sorte) : ''}</span>
+    const angaben = [['Menge', sg.menge], ['Haltbar bis', sg.haltbar_bis], ['Standort', sg.standort], ['Abstand', sg.abstand], ['Saattiefe', sg.tiefe], ['Keimdauer', sg.keimdauer], ['Höhe', sg.hoehe]].filter(([, wert]) => wert);
+    html += `<details class="karte"${saatOffen === sg.id ? ' open' : ''}>
+      <summary><img class="saat-bild" src="bilder/${bildName(art.id)}.jpg" alt=""><span class="st"><span class="karten-titel">${esc(art.name)}${sg.sorte ? ' · ' + esc(sg.sorte) : ''}</span>
       <span class="meta"><span class="chip">${esc(STATUS[sg.status] || sg.status)}</span>${aktiv ? ` <span class="chip gruen">${esc(tl(aktiv.taetigkeit).label)}: jetzt</span>` : ''}</span></span></summary>
       <div class="karten-inhalt">
-        ${angaben ? `<p class="meta">${esc(angaben)}</p>` : ''}
-        ${zeilen ? `<ul class="fenster">${zeilen}</ul>` : '<p class="leer">Keine Aussaat-Zeitfenster.</p>'}
+        ${sg.fotos && sg.fotos.length ? `<div class="saat-fotos">${sg.fotos.map((f) => `<img data-foto="${esc(f)}" data-action="foto-gross" data-id="${esc(f)}" alt="Foto vom Tütchen">`).join('')}</div>` : ''}
+        ${angaben.length ? `<dl class="saat-angaben">${angaben.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+        ${sg.hinweis ? `<p>${esc(sg.hinweis)}</p>` : ''}
+        ${zeilen ? `<ul class="fenster">${zeilen}</ul>` : '<p class="leer">Noch keine Zeiten eingetragen.</p>'}
         ${art.geprueft === false ? '<p class="meta">Richtwert, noch nicht mit der Packung abgeglichen.</p>' : ''}
         <div class="aktionen">
           <button class="textknopf" data-action="sg-edit" data-id="${esc(sg.id)}">Bearbeiten</button>
+          <button class="textknopf" data-action="scan-neu" data-id="${esc(sg.id)}">${sg.fotos && sg.fotos.length ? 'Neu scannen' : 'Tütchen scannen'}</button>
           <button class="textknopf" data-action="art-edit" data-art="${esc(art.id)}">Zeitfenster</button>
         </div>
       </div>
@@ -618,6 +629,7 @@ function jahreszeitAnwenden(heute) {
 
 function schliesseSheet() {
   viewer = null;
+  if (scan) { scanFotosLoeschen(scan); scan = null; }
   eintragVerwerfen();
   schliessen();
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
@@ -726,6 +738,152 @@ function zeigeBlueteForm() {
   });
 }
 
+const SAAT_ANGABEN = [
+  { name: 'standort', label: 'Standort', platzhalter: 'z. B. sonnig' },
+  { name: 'abstand', label: 'Pflanzabstand', platzhalter: 'z. B. 30 × 40 cm' },
+  { name: 'tiefe', label: 'Saattiefe', platzhalter: 'z. B. 2 cm' },
+  { name: 'keimdauer', label: 'Keimdauer', platzhalter: 'z. B. 8–14 Tage' },
+  { name: 'hoehe', label: 'Höhe', platzhalter: 'z. B. 80 cm' },
+  { name: 'hinweis', label: 'Hinweise vom Tütchen', typ: 'textarea' },
+];
+const saatAngaben = (w) => Object.fromEntries(SAAT_ANGABEN.map((a) => [a.name, w[a.name].trim() || null]));
+
+// ---------- Samentütchen scannen: Fotos, Texterkennung, Kontrolle ----------
+
+const SCAN_SEITEN = ['Vorderseite', 'Rückseite'];
+const SCAN_ZEITEN = ['vorziehen', 'aussaeen', 'auspflanzen', 'bluete', 'ernten'];
+const scanKopf = (titel) => `<div class="ein-kopf"><h2>${titel}</h2><button class="rund" data-action="schliessen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+
+function zeigeScanFotos(meldung = '') {
+  scan.schritt = 'fotos';
+  sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  aktivesForm = null;
+  const seite = (i) => {
+    const datei = scan.dateien[i];
+    let bild = KAMERA;
+    if (datei) { const url = URL.createObjectURL(datei); sheetUrls.push(url); bild = `<img src="${url}" alt="">`; }
+    return `<label class="foto-knopf scan-seite">${bild}<span>${SCAN_SEITEN[i]}</span><input type="file" accept="image/*" data-feld="scan-foto" data-i="${i}" aria-label="${SCAN_SEITEN[i]} fotografieren"></label>`;
+  };
+  oeffnen(`${scanKopf('Tütchen scannen')}
+    <div class="scan-seiten">${seite(0)}${seite(1)}</div>
+    ${meldung ? `<p class="fehler">${esc(meldung)}</p>` : ''}
+    <p class="meta">Die Angaben stehen meist auf der Rückseite. Am besten gerade von oben und bei gutem Licht fotografieren.</p>
+    <div class="bogen-knoepfe"><button class="knopf salbei" data-action="scan-lesen"${scan.dateien.some(Boolean) ? '' : ' disabled'}>Angaben auslesen</button></div>
+    <p class="meta">Die Fotos bleiben auf deinem Gerät. Nur beim ersten Mal lädt die App die Texterkennung, etwa 5 MB.</p>`);
+}
+
+async function scanLesen() {
+  const lauf = scan;
+  const dateien = lauf.dateien.filter(Boolean);
+  if (!dateien.length || lauf.schritt === 'lesen') return;
+  lauf.schritt = 'lesen';
+  oeffnen(`${scanKopf('Text wird gelesen')}<div class="scan-balken" role="progressbar" aria-label="Fortschritt"><span></span></div><p class="meta">Das kann eine halbe Minute dauern, beim ersten Mal etwas länger.</p>`);
+  try {
+    const { textErkennen } = await import('./scan.js');
+    const text = await textErkennen(dateien, (anteil) => {
+      const b = scan === lauf && $sheet.querySelector('.scan-balken span');
+      if (b) b.style.width = `${Math.round(anteil * 100)}%`;
+    });
+    if (scan !== lauf) return;   // inzwischen geschlossen
+    await scanFotosAblegen(lauf, dateien);
+    if (scan !== lauf) { scanFotosLoeschen(lauf); return; }
+    lauf.text = text;
+    zeigeScanPruefen(liesTuete(text, store.daten.pflanzenarten));
+  } catch (e) {
+    if (scan === lauf) zeigeScanFotos(navigator.onLine ? 'Das Auslesen hat nicht geklappt. Bitte versuch es noch einmal.' : 'Für den ersten Scan braucht die App Internet.');
+  }
+}
+
+async function scanFotosAblegen(lauf, dateien) {
+  scanFotosLoeschen(lauf);
+  for (const datei of dateien) {
+    try {
+      const id = `f-${Date.now().toString(36)}${zufall()}`;
+      await fotoSpeichern(id, await verkleinern(datei));
+      lauf.fotos.push(id);
+    } catch (e) { /* ohne dieses Foto weitermachen */ }
+  }
+}
+
+function scanFotosLoeschen(lauf) {
+  for (const id of lauf.fotos.splice(0)) fotoLoeschen(id).catch(() => { /* wird beim nächsten Start aufgeräumt */ });
+}
+
+function zeigeScanPruefen(a) {
+  scan.schritt = 'pruefen';
+  const ziel = store.daten.saatgut.find((x) => x.id === scan.sgId);
+  const zielArt = ziel && artVon(ziel.art);
+  const felder = artFelder(zielArt ? zielArt.id : a.art && a.art.id ? a.art.id : '__neu');
+  if (!zielArt && a.art && !a.art.id) { felder[1].wert = a.art.name; felder[2].wert = a.art.typ; }
+  const alt = ziel || {};
+  const gelesen = [a.sorte, a.menge, a.haltbar, a.abstand, a.tiefe, a.keimdauer, a.standort, a.hoehe, a.art].filter(Boolean).length + Object.keys(a.zeiten).length;
+  const zeitOptionen = [{ wert: '', label: '–' }, ...SLOTS];
+  const wahl = (tat, ende) => `<select name="${ende}_${tat}" aria-label="${esc(tl(tat).label)} ${ende}">${zeitOptionen.map((o) => `<option value="${o.wert}"${o.wert === (a.zeiten[tat] ? a.zeiten[tat][ende] : '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+  aktivesForm = { onSave: scanSpeichern };
+  sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  oeffnen(`${scanKopf('Angaben prüfen')}
+    <div class="saat-fotos">${scan.fotos.map((f) => `<img data-foto="${esc(f)}" alt="Foto vom Tütchen">`).join('')}</div>
+    <p class="hinweis-box">${gelesen > 2 ? `${gelesen} Angaben gelesen. Bitte kurz mit dem Tütchen vergleichen.` : 'Hier war wenig zu lesen. Ergänze die Angaben von Hand oder versuch es mit einem schärferen Foto.'}</p>
+    <form id="bogen" novalidate>
+      ${felder.map(feldHtml).join('')}
+      ${[{ name: 'sorte', label: 'Sorte', wert: a.sorte || alt.sorte }, { name: 'menge', label: 'Menge', wert: a.menge || alt.menge }, { name: 'haltbar', label: 'Haltbar bis', wert: a.haltbar || alt.haltbar_bis },
+    ...SAAT_ANGABEN.map((f) => ({ ...f, wert: a[f.name] || alt[f.name] }))].map((f) => feldHtml({ typ: 'text', ...f })).join('')}
+      <h3 class="scan-titel">Zeiten vom Tütchen</h3>
+      <p class="meta">Ausgefüllte Zeiten gelten für alle Samen dieser Pflanze und erscheinen in deinen Aufgaben. Leere Zeilen ändern nichts.</p>
+      <div class="scan-zeiten">${SCAN_ZEITEN.map((tat) => `<div><span>${esc(tl(tat).label)}</span>${wahl(tat, 'von')}<em>bis</em>${wahl(tat, 'bis')}</div>`).join('')}</div>
+      <p class="fehler" hidden></p>
+      <div class="bogen-knoepfe"><button class="knopf salbei" type="submit">${ziel ? 'Angaben übernehmen' : 'In den Saatbeutel'}</button>
+        <button class="knopf leise" type="button" data-action="scan-fotos">Neue Fotos machen</button></div>
+    </form>
+    <details class="scan-text"><summary>Gelesener Text</summary><textarea class="feld" data-feld="scan-text" rows="8" aria-label="Gelesener Text">${esc(scan.text)}</textarea>
+      <button class="knopf leise" data-action="scan-nochmal">Mit geändertem Text neu ausfüllen</button></details>`);
+  fotosLaden($sheet, sheetUrls);
+}
+
+function scanSpeichern(w) {
+  const zeiten = [];
+  for (const tat of SCAN_ZEITEN) {
+    const von = w[`von_${tat}`]; const bis = w[`bis_${tat}`];
+    if (!von !== !bis) return { fehler: `Bitte bei „${tl(tat).label}“ Anfang und Ende auswählen.` };
+    if (von) zeiten.push({ tat, von, bis });
+  }
+  const name = (w.neuName || '').trim().toLowerCase();
+  const gleiche = w.art === '__neu' && store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === name);
+  const r = gleiche ? { artId: gleiche.id } : artAufloesen(w);
+  if (r.fehler) return r;
+  const art = artVon(r.artId);
+  for (const { tat, von, bis } of zeiten) {
+    const alt = art.zeitfenster.find((f) => f.taetigkeit === tat);
+    if (alt) {
+      alt.von = von; alt.bis = bis;
+      art.zeitfenster = art.zeitfenster.filter((f) => f === alt || f.taetigkeit !== tat);
+    } else {
+      art.zeitfenster.push({ taetigkeit: tat, von, bis, art: tat === 'bluete' ? 'info' : 'pflicht' });
+    }
+  }
+  if (zeiten.length) art.geprueft = true;
+
+  const angaben = { art: art.id, sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, ...saatAngaben(w), fotos: [...scan.fotos] };
+  let ziel = store.daten.saatgut.find((x) => x.id === scan.sgId);
+  if (!ziel) {
+    const gleich = store.daten.saatgut.find((x) => x.art === art.id && (!x.sorte || !angaben.sorte || x.sorte.toLowerCase() === angaben.sorte.toLowerCase()));
+    if (gleich && confirm(`${art.name} steht schon im Saatbeutel. „OK“ ergänzt diesen Eintrag, „Abbrechen“ legt einen zweiten an.`)) {
+      ziel = gleich;
+      for (const [k, v] of Object.entries(angaben)) if (!v || !v.length) angaben[k] = gleich[k];   // Nichtgelesenes bleibt stehen
+    }
+  }
+  if (ziel) {
+    for (const id of ziel.fotos || []) fotoLoeschen(id).catch(() => { /* wird beim nächsten Start aufgeräumt */ });
+    Object.assign(ziel, angaben);
+  } else {
+    ziel = { id: `sg-${zufall()}`, status: 'im_beutel', ...angaben };
+    store.daten.saatgut.unshift(ziel);
+  }
+  saatOffen = ziel.id;
+  scan = null;   // Fotos gehören jetzt zum Eintrag
+  return null;
+}
+
 function zeigeSaatgutForm(id) {
   const sg = id ? store.daten.saatgut.find((s) => s.id === id) : null;
   const art = sg && artVon(sg.art);
@@ -736,11 +894,12 @@ function zeigeSaatgutForm(id) {
       { name: 'sorte', label: 'Sorte', typ: 'text', wert: sg ? sg.sorte || '' : '' },
       { name: 'menge', label: 'Menge (z. B. 1 Tüte, ca. 30 Samen)', typ: 'text', wert: sg ? sg.menge || '' : '' },
       { name: 'haltbar', label: 'Haltbar bis (z. B. 2028)', typ: 'text', wert: sg ? sg.haltbar_bis || '' : '' },
+      ...SAAT_ANGABEN.map((a) => ({ typ: 'text', ...a, wert: (sg && sg[a.name]) || '' })),
       { name: 'status', label: 'Stand', typ: 'select', wert: sg ? sg.status : 'im_beutel', optionen: optionen(Object.entries(STATUS)) },
     ],
     loeschen: sg ? { text: 'Aus dem Saatbeutel entfernen', aktion: () => { store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== id); } } : null,
     onSave: (w) => {
-      const felder = { sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, status: w.status };
+      const felder = { sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, ...saatAngaben(w), status: w.status };
       if (sg) { if (art && w.artName.trim()) art.name = w.artName.trim(); Object.assign(sg, felder); return null; }
       const r = artAufloesen(w);
       if (r.fehler) return r;
@@ -890,10 +1049,15 @@ function zeigeFensterForm(artId, index, direkt = false, quelleId = '', aufgabenK
 // ---------- Foto-Betrachter: durch alle Fotos aller Tage wischen ----------
 
 function zeigeFotoViewer(id) {
-  const liste = [...store.tagebuch].sort((x, y) => x.datum.localeCompare(y.datum) || x.erstellt.localeCompare(y.erstellt))
+  let liste = [...store.tagebuch].sort((x, y) => x.datum.localeCompare(y.datum) || x.erstellt.localeCompare(y.erstellt))
     .flatMap((e) => (e.fotos || []).map((fid) => ({ id: fid, datum: e.datum, titel: e.titel || '' })));
-  const i = liste.findIndex((f) => f.id === id);
-  if (i < 0) return;
+  let i = liste.findIndex((f) => f.id === id);
+  if (i < 0) {   // Foto eines Samentütchens
+    const sg = store.daten.saatgut.find((x) => (x.fotos || []).includes(id));
+    if (!sg) return;
+    liste = sg.fotos.map((fid) => ({ id: fid, titel: sg.sorte || '', kopf: artVon(sg.art)?.name || 'Samentütchen' }));
+    i = sg.fotos.indexOf(id);
+  }
   viewer = { liste, i, start: i };
   fotoAnzeigen();
 }
@@ -901,7 +1065,7 @@ function zeigeFotoViewer(id) {
 function fotoAnzeigen() {
   const f = viewer.liste[viewer.i];
   const n = viewer.liste.length;
-  const datum = new Date(`${f.datum}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const datum = f.kopf || new Date(`${f.datum}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   oeffnen(`<div class="foto-viewer">
       <img class="gross" data-foto="${esc(f.id)}" alt="Foto">
@@ -925,7 +1089,7 @@ function fotoWechseln(schritt) {
 function fotoViewerSchliessen() {
   if (viewer) {
     const f = viewer.liste[viewer.i];
-    if (f && viewer.i !== viewer.start && f.datum !== datumKey(kalTag)) {
+    if (f && f.datum && viewer.i !== viewer.start && f.datum !== datumKey(kalTag)) {
       feedMax = FEED_SCHRITT;
       kalTag = new Date(`${f.datum}T12:00:00`);
       kalMonat = kalTag.getMonth(); kalJahr = kalTag.getFullYear();
@@ -940,7 +1104,7 @@ function fotoViewerSchliessen() {
 
 async function exportieren() {
   const fotos = {};
-  for (const id of new Set(store.tagebuch.flatMap((e) => e.fotos || []))) {
+  for (const id of benutzteFotos()) {
     try { const b = await fotoLesen(id); if (b) fotos[id] = await alsDataUrl(b); } catch (e) { /* Foto überspringen */ }
   }
   const inhalt = JSON.stringify({ format: 'garten-app-sicherung', version: 2, erstellt: new Date().toISOString(), store, fotos });
@@ -980,6 +1144,7 @@ async function zuruecksetzen() {
   if (!confirm('Pflanzen, Saatgut, Zeitfenster und Aufgaben gehen auf die Startdaten zurück. Tagebuch, Häkchen und dein Name bleiben erhalten. Fortfahren?')) return;
   const res = await fetch('data/startdaten.json');
   store.daten = await res.json();
+  store.nachtraege = [];
   migrieren();
   speichern();
   render();
@@ -1206,6 +1371,12 @@ async function aktion(el) {
     case 'bluete-neu': zeigeBlueteForm(); break;
     case 'gp-neu': zeigeGartenpflanzeForm(null); break;
     case 'gp-edit': zeigeGartenpflanzeForm(d.id); break;
+    case 'scan-neu': scan = { schritt: 'fotos', dateien: [null, null], fotos: [], text: '', sgId: d.id || null }; zeigeScanFotos(); break;
+    case 'scan-fotos': zeigeScanFotos(); break;
+    case 'scan-lesen': await scanLesen(); break;
+    case 'scan-nochmal':
+      scan.text = $sheet.querySelector('[data-feld="scan-text"]').value;
+      zeigeScanPruefen(liesTuete(scan.text, store.daten.pflanzenarten)); $sheet.firstElementChild.scrollTop = 0; break;
     case 'sg-neu': zeigeSaatgutForm(null); break;
     case 'sg-edit': zeigeSaatgutForm(d.id); break;
     case 'w-neu': zeigeWunschForm(null); break;
@@ -1253,7 +1424,7 @@ async function onClick(e) {
   if (e.target.closest('.foto-knopf')) return;
   const el = e.target.closest('[data-action], [data-tab]');
   if (!el) return;
-  if (el.dataset.tab) { tab = el.dataset.tab; Object.assign(wiki, { pflanze: null, anleitung: null, sortieren: false }); sessionStorage.setItem('tab', tab); window.scrollTo(0, 0); render(); return; }
+  if (el.dataset.tab) { tab = el.dataset.tab; saatOffen = null; Object.assign(wiki, { pflanze: null, anleitung: null, sortieren: false }); sessionStorage.setItem('tab', tab); window.scrollTo(0, 0); render(); return; }
   await aktion(el);
 }
 $app.addEventListener('click', onClick);
@@ -1282,6 +1453,11 @@ $sheet.addEventListener('input', (e) => {
   else if (e.target.dataset.feld === 'ein-text') eintragForm.text = e.target.value;
 });
 $sheet.addEventListener('change', async (e) => {
+  if (e.target.matches('[data-feld="scan-foto"]') && scan && e.target.files[0]) {
+    scan.dateien[Number(e.target.dataset.i)] = e.target.files[0];
+    zeigeScanFotos();
+    return;
+  }
   if (!e.target.matches('[data-feld="ein-fotos"]')) return;
   const dateien = [...e.target.files];
   e.target.value = '';
@@ -1335,11 +1511,44 @@ async function start() {
   } catch (err) {
     $view.innerHTML = '<p class="leer">Die Daten konnten nicht geladen werden. Bitte die App neu öffnen.</p>';
   }
-  if ('serviceWorker' in navigator) {
-    const hatteController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hatteController) location.reload(); });
-    navigator.serviceWorker.register('sw.js').catch(() => { /* ohne Offline-Modus weiterlaufen */ });
-  }
+  if ('serviceWorker' in navigator) updatesBeobachten();
 }
+
+// ---------- Neue Version: Hinweis mit Knopf statt Neuladen mitten in der Arbeit ----------
+
+let wartendeVersion = null;
+
+function updateZeigen(worker) {
+  wartendeVersion = worker;
+  document.getElementById('update').hidden = false;
+}
+
+async function updatesBeobachten() {
+  let hatteController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hatteController) location.reload();
+    hatteController = true;
+  });
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+    if (reg.waiting && navigator.serviceWorker.controller) updateZeigen(reg.waiting);
+    reg.addEventListener('updatefound', () => {
+      const neu = reg.installing;
+      neu?.addEventListener('statechange', () => { if (neu.state === 'installed' && navigator.serviceWorker.controller) updateZeigen(neu); });
+    });
+    // Auf dem iPhone bleibt die App oft tagelang offen: beim Zurückkehren nachsehen
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { /* offline */ }); });
+  } catch (e) { /* ohne Offline-Modus weiterlaufen */ }
+}
+
+document.getElementById('update').addEventListener('click', (e) => {
+  const knopf = e.target.closest('button');
+  if (!knopf) return;
+  if (knopf.dataset.update === 'spaeter') { document.getElementById('update').hidden = true; return; }
+  knopf.disabled = true;
+  knopf.textContent = 'Lädt neu';
+  wartendeVersion?.postMessage('uebernehmen');
+  setTimeout(() => location.reload(), 4000);   // falls die Übernahme hängen bleibt
+});
 
 start();

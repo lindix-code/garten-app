@@ -81,3 +81,9 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Mein Garten als Wiki: Übersicht mit gezeichneten Kacheln, Suche und Filter, darüber die nächsten Aufgaben. Jede Pflanze hat eine eigene Seite mit Steckbrief, Pflegejahr, Tipps und passenden Tagebucheinträgen.
 - Neuer Bereich „Anleitungen“: Hochbeet befüllen, Apfelbaum schneiden, Zwiebelblumen stecken, Himbeeren schneiden, Stauden teilen.
 - Texte stehen in `js/wiki.js`, die Zeichnungen in `bilder/`. Pflanzen ohne eigene Zeichnung zeigen `gruen`.
+
+## Version 0.14.0
+- Saatbeutel: Samentütchen per Foto scannen. Vorder- und Rückseite fotografieren, die App liest Pflanze, Sorte, Menge, Haltbarkeit, Abstand, Saattiefe, Keimdauer und Zeiten und zeigt sie zur Kontrolle.
+- Die Texterkennung (Tesseract.js 7, Apache-2.0, in `vendor/tesseract/`) läuft auf dem Gerät, es wird kein Foto verschickt. Auswertung des Textes: `js/tuete.js`.
+- Saatgut mit Standort, Höhe und Hinweisen vom Tütchen. Türkischer Riesenmohn und Roter Sonnenhut werden einmalig aus `js/nachtraege.js` übernommen.
+- Neue Versionen melden sich mit „Neue Version, Update verfügbar“ und dem Knopf „App neu laden“. Dafür muss bei jeder Änderung `CACHE` in `sw.js` erhöht werden, sonst kommen neue Dateien nicht an.

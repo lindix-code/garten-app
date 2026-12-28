@@ -1,6 +1,9 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.13.0';
+const CACHE = 'garten-app-0.14.0';
+// Texterkennung für den Tütchen-Scan: wird erst beim ersten Scan geladen und bleibt über App-Versionen hinweg liegen.
+// Nur bei einer neuen Fassung in vendor/tesseract/ den Namen ändern.
+const SCAN_CACHE = 'garten-scan-1';
 const DATEIEN = [
   './',
   'index.html',
@@ -11,6 +14,9 @@ const DATEIEN = [
   'js/deko.js',
   'js/formular.js',
   'js/wiki.js',
+  'js/scan.js',
+  'js/tuete.js',
+  'js/nachtraege.js',
   'data/startdaten.json',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -44,6 +50,8 @@ const DATEIEN = [
   'bilder/pfingstrose.svg',
   'bilder/primel.jpg',
   'bilder/primel.svg',
+  'bilder/riesenmohn.jpg',
+  'bilder/riesenmohn.svg',
   'bilder/rose.jpg',
   'bilder/rose.svg',
   'bilder/schicht1.svg',
@@ -54,6 +62,8 @@ const DATEIEN = [
   'bilder/schluesselblume.svg',
   'bilder/schwertlilie.jpg',
   'bilder/schwertlilie.svg',
+  'bilder/sonnenhut.jpg',
+  'bilder/sonnenhut.svg',
   'bilder/tulpe.jpg',
   'bilder/tulpe.svg',
   'bilder/walnuss.jpg',
@@ -65,29 +75,42 @@ const DATEIEN = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(DATEIEN.map((u) => new Request(u, { cache: 'reload' }))))
+    // Bis 0.13 kannte die App den Hinweis „Neue Version“ noch nicht und lud sich selbst neu
+    .then(() => caches.keys())
+    .then((namen) => (namen.some((n) => /^garten-app-0\.(\d|1[0-3])\./.test(n)) ? self.skipWaiting() : undefined)));
 });
+
+// Sonst wartet die neue Version, bis in der App „App neu laden“ getippt wird
+self.addEventListener('message', (event) => { if (event.data === 'uebernehmen') self.skipWaiting(); });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((namen) => Promise.all(namen.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      .then((namen) => Promise.all(namen.filter((n) => n !== CACHE && n !== SCAN_CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });
 
-// Zuerst aus dem Speicher, im Hintergrund aktualisieren.
+// Zuerst aus dem Speicher. Neue Dateien kommen nur mit einer neuen Version (CACHE), damit nie alte und neue gemischt laufen.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.url.includes('/vendor/tesseract/')) {
+    event.respondWith(caches.open(SCAN_CACHE).then(async (cache) => {
+      const gespeichert = await cache.match(req.url);
+      if (gespeichert) return gespeichert;
+      const res = await fetch(req.url);
+      if (res.ok) await cache.put(req.url, res.clone());
+      return res;
+    }));
+    return;
+  }
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const gespeichert = await cache.match(req, { ignoreSearch: true });
-      const netz = fetch(req.url, { cache: 'no-cache' }).then((res) => {
-        if (res.ok) cache.put(req, res.clone());
-        return res;
-      }).catch(() => null);
-      return gespeichert || (await netz) || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
+      if (gespeichert) return gespeichert;
+      try { return await fetch(req); } catch (e) { return req.mode === 'navigate' ? cache.match('index.html') : Response.error(); }
     }),
   );
 });

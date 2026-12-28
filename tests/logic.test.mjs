@@ -176,10 +176,69 @@ test('Wiki: Bilder, Anleitungen und Offline-Liste sind vollständig', async () =
   const { PFLANZEN, ANLEITUNGEN, bildName } = await import('../js/wiki.js');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   const arten = new Set(daten.pflanzenarten.map((a) => a.id));
+  const { NACHTRAEGE } = await import('../js/nachtraege.js');
+  for (const n of NACHTRAEGE) for (const a of n.arten) arten.add(a.id);
   for (const id of Object.keys(PFLANZEN)) assert.ok(arten.has(id), id);
   for (const gp of daten.gartenpflanzen) assert.ok(PFLANZEN[gp.art], gp.art);
   for (const w of Object.values(PFLANZEN)) if (w.anleitung) assert.ok(ANLEITUNGEN.some((a) => a.id === w.anleitung), w.anleitung);
   const bilder = [bildName('gibt-es-nicht'), ...Object.values(PFLANZEN).map((w) => w.bild), ...ANLEITUNGEN.map((a) => a.bild)].flatMap((b) => [`${b}.jpg`, `${b}.svg`]);
   for (const b of [...bilder, ...ANLEITUNGEN[0].schichten.map((s) => `${s[0]}.svg`)]) assert.ok(sw.includes(`'bilder/${b}'`), b);
   for (const [, datei] of sw.matchAll(/^ {2}'([^']+)',$/gm)) if (datei !== './') readFileSync(new URL(`../${datei}`, import.meta.url));
+});
+
+test('Samentütchen: Angaben aus dem Text lesen', async () => {
+  const { liesTuete } = await import('../js/tuete.js');
+  const arten = daten.pflanzenarten;
+  const k = liesTuete('Bio Samen\nKürbis\nUchiki Kuri\nAussaat im Haus: Mitte April bis Anfang Mai. Auspflanzen ab Mitte Mai ins Freiland. Pflanzabstand: 100 x 100 cm. Saattiefe: 2-3 cm.\nKeimdauer: 8 - 14 Tage. Ernte: September bis Oktober.\nInhalt reicht für ca. 8 Pflanzen.\nHaltbar bis: 12/2028', arten);
+  assert.deepEqual(k, {
+    art: { id: 'kuerbis', name: 'Kürbis', typ: 'Gemüse' }, sorte: 'Uchiki Kuri', menge: 'ca. 8 Pflanzen', haltbar: '12/2028', abstand: '100 × 100 cm', tiefe: '2–3 cm', keimdauer: '8–14 Tage', standort: '', hoehe: '', hinweis: '',
+    zeiten: { vorziehen: { von: '04-M', bis: '05-A' }, auspflanzen: { von: '05-M', bis: '05-E' }, ernten: { von: '09-A', bis: '10-E' } },
+  });
+  const r = liesTuete("Radieschen 'Cherry Belle'\nAussaat: März bis September direkt ins Freiland, 1 cm tief\nReihenabstand 15 cm, in der Reihe 5 cm\nErnte: IV-X\nGute Nachbarn: Bohnen, Salat\nMindestens keimfähig bis: 01.2029", arten);
+  assert.equal(r.art.name, 'Radieschen');
+  assert.equal(r.sorte, 'Cherry Belle');
+  assert.equal(r.abstand, 'Reihen 15 cm, Pflanzen 5 cm');
+  assert.equal(r.haltbar, '01/2029');
+  assert.deepEqual(r.zeiten, { aussaeen: { von: '03-A', bis: '09-E' }, ernten: { von: '04-A', bis: '10-E' } });
+  const b = liesTuete('Kapuzinerkresse\nAussaat März bis April im Haus, ab Mai ins Freie. Blüte Juli bis Oktober. Inhalt: 3 g', arten);
+  assert.deepEqual(Object.keys(b.zeiten), ['vorziehen', 'aussaeen', 'bluete']);
+  const t = liesTuete('Tomate Moneymaker\nVorkultur ab Februar bis Anfang April unter Glas. Pflanzung ins Freie nach den Eisheiligen ab Mitte Mai. Ernte Juli - Oktober', arten);
+  assert.deepEqual(t.zeiten.auspflanzen, { von: '05-M', bis: '05-E' });
+  assert.equal(liesTuete('', arten).art, null);
+  assert.deepEqual(liesTuete('x 12 kjh', arten).zeiten, {});
+});
+
+// Zeilen, wie sie die Texterkennung aus Fotos zweier echter Tütchen liefert (gekürzt)
+const z = (text, x0, y0, x1, y1, hoehe = y1 - y0) => ({ text, x0, y0, x1, y1, hoehe });
+
+test('Samentütchen: Symbolspalte neben Fließtext', async () => {
+  const { liesTuete, ordneZeilen } = await import('../js/tuete.js');
+  const sonnenhut = liesTuete(ordneZeilen([[
+    z('Echinacea purpurea', 590, 269, 916, 309, 32), z('Roter Sonnenhut', 405, 326, 1102, 400, 68), z("SPERLI's Clio", 646, 423, 863, 455, 30),
+    z('Aussaaten blühen bereits im ersten Jahr. Roter Sonnenhut liebt einen nährstoffreichen, nicht zu feuch-', 153, 600, 1335, 630, 26),
+    z('ten Boden in sonniger Lage. Ab Mitte Mai (frostfrei) ins Freiland verpflanzen.', 153, 637, 1050, 667, 26),
+    z('Inhalt: ca. 25 Pflanzen', 173, 700, 471, 726), z('Vorkultur', 263, 749, 389, 776), z('MRZ-APR', 264, 789, 385, 813), z('talajt igenyel. Május közepétöl', 520, 814, 1013, 845),
+    z('Direktsaat', 264, 854, 404, 881), z('APR-JUN', 262, 894, 378, 925), z('10-20 Tage', 262, 962, 411, 992), z('15-20 °C', 261, 999, 373, 1024),
+    z('Saattiefe', 260, 1064, 385, 1092), z('0,5-1 cm', 260, 1106, 376, 1135), z('Reihe 50 cm', 261, 1171, 433, 1199), z('Pflanze 40 cm', 260, 1210, 459, 1238),
+    z('JUL-SEP', 257, 1281, 358, 1313), z('ab 2. Jahr', 260, 1317, 392, 1352),
+    z('Haltbar bis:', 146, 1818, 301, 1847), z('Jan.2028', 490, 1806, 627, 1846), z('Abgefüllt WJ:', 145, 1879, 332, 1913), z('2024/2025', 489, 1868, 644, 1907),
+  ]]), daten.pflanzenarten);
+  assert.deepEqual(sonnenhut, {
+    art: { id: null, name: 'Roter Sonnenhut', typ: 'Blume' }, sorte: 'Clio', menge: 'ca. 25 Pflanzen', haltbar: '01/2028', abstand: 'Reihen 50 cm, Pflanzen 40 cm', tiefe: '0,5–1 cm',
+    keimdauer: '10–20 Tage bei 15–20 °C', standort: 'sonnig', hoehe: '', hinweis: '',
+    zeiten: { auspflanzen: { von: '05-M', bis: '05-E' }, vorziehen: { von: '03-A', bis: '04-E' }, aussaeen: { von: '04-A', bis: '06-E' }, bluete: { von: '07-A', bis: '09-E' } },
+  });
+});
+
+test('Nachträge werden genau einmal übernommen', async () => {
+  const { nachtragen, NACHTRAEGE } = await import('../js/nachtraege.js');
+  const store = { daten: structuredClone(daten) };
+  const vorher = store.daten.saatgut.length;
+  nachtragen(store);
+  assert.equal(store.daten.saatgut.length, vorher + 2);
+  for (const s of store.daten.saatgut) assert.ok(store.daten.pflanzenarten.some((a) => a.id === s.art));
+  store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== 'sg-riesenmohn');
+  nachtragen(store);
+  assert.equal(store.daten.saatgut.length, vorher + 1);
+  assert.equal(store.nachtraege.length, NACHTRAEGE.length);
 });
