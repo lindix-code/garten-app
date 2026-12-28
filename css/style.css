@@ -634,3 +634,37 @@ details .saat-bild { width: 52px; height: 52px; border-radius: 14px; margin-left
 .sheet-inhalt form + .meta { margin-top: 16px; }
 #wetter-bogen .bogen-knoepfe { margin-bottom: 14px; }
 #wetter-bogen a { color: inherit; }
+
+/* ===== Version 0.17: Knöpfe statt Auswahlliste, Fotos im Quadrat, Symbole ===== */
+/* Zwei Finger vergrößern nur Fotos, nicht die ganze Seite */
+html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; }
+.wahl-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.wahl-knoepfe button { min-height: 42px; padding: 0 15px; border: 0; border-radius: 999px; background: var(--karte); color: var(--text); font-size: 0.95rem; }
+.wahl-knoepfe button[aria-pressed="true"] { background: var(--salbei); color: #2a2826; font-weight: 600; }
+.wahl-knoepfe .wahl-plus { background: none; box-shadow: inset 0 0 0 1.5px var(--knopf); }
+.wahl-neu { display: flex; gap: 8px; margin-top: 10px; }
+.wahl-neu[hidden] { display: none; }
+.wahl-neu input { flex: 1; min-width: 0; }
+.wahl-neu .knopf { flex: none; min-height: 48px; margin: 0; }
+.fl-check:has(small) > span { color: var(--text); font-size: 1rem; }
+.fl-check small { display: block; color: var(--ruhig); font-size: 0.88rem; }
+.galerie .bild { flex: 0 0 100%; min-width: 0; aspect-ratio: 1 / 1; overflow: hidden; scroll-snap-align: start; position: relative; display: block; }
+.galerie img { height: 100%; }
+.tb-letzter { margin: 4px 0 0; padding: 10px 0; }
+.ein-foto { border-radius: 18px; }
+.ein-foto .bild { display: block; width: 100%; aspect-ratio: 1 / 1; padding: 0; border: 0; border-radius: 18px; overflow: hidden; background: var(--karte); }
+.ein-foto .bild img { height: 100%; border-radius: 0; }
+.ein-foto .griff { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; }
+.ein-foto .griff svg { position: relative; stroke: #f4f1ee; width: 18px; height: 18px; }
+.ein-foto .griff::before { content: ""; position: absolute; width: 28px; height: 28px; border-radius: 50%; background: rgba(42, 40, 38, 0.78); }
+.ein-foto.zieht { z-index: 3; box-shadow: 0 10px 26px rgba(20, 18, 16, 0.35); }
+.foto-hilfe { margin: -4px 0 14px; }
+.ausschnitt { width: 100%; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 22px; background: var(--karte); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ausschnitt img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-touch-callout: none; }
+.ausschnitt-zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; margin: 16px 0 4px; }
+.ausschnitt-zoom input { width: 100%; min-height: 44px; accent-color: var(--salbei); }
+.foto-buehne { overflow: hidden; border-radius: 12px; }
+.foto-viewer .gross { display: block; touch-action: none; }
+.steckbrief dt { display: flex; align-items: center; gap: 8px; }
+.symbole { display: flex; gap: 4px; }
+.symbole svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

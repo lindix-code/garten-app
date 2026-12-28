@@ -96,3 +96,8 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.16.0 und 0.16.1
 - Wetter: Zeile über dem Kalender, Bogen mit Stunden, sieben Tagen und Frostwarnung samt Hinweisen für die eigenen Pflanzen. Auswertung in `js/wetter.js`.
 - Daten von Open-Meteo.com (CC BY 4.0, ohne Schlüssel, nur für nicht kommerzielle Nutzung). Verschickt werden nur Suchwort und gerundete Koordinaten. Der Ort liegt auf dem Gerät und steht nicht im Code.
+
+## Version 0.17.0
+- Aufgaben eintragen: Kästchen „Zeitkritisch“ (Standard: aus), Art als Knöpfe mit eigenen Ergänzungen (`eigen:Name`), Vorgabe ist der gewählte Monat, ein Zeitraum je Formular. Aufgaben mit zwei Zeiträumen bleiben erhalten, bearbeitet wird der angetippte.
+- Tagebuch: nur Einträge des gewählten Tages. Fotos lassen sich im Quadrat zurechtschieben (`lage` am Eintrag), umsortieren und mit zwei Fingern vergrößern, ohne dass die Seite mitzoomt (`js/bilder.js`).
+- Mein Garten: Blühkalender als zweiter Bereich, Anleitungen als eigener Reiter, Symbole im Steckbrief (`js/symbole.js`).

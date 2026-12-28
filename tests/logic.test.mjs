@@ -318,3 +318,18 @@ test('Wetter: Frostnächte und Hinweise', async () => {
   assert.throws(() => w.wetterLesen({ error: true }));
   assert.ok(!w.wetterUrl({ lat: 50.123456, lon: 8.7 }).includes('123456'));
 });
+
+test('Eigene Arten, Zeitfenster einzeln und Fotolage', async () => {
+  const { eigeneArt, eigeneArten, reihenfolge } = await import('../js/logic.js');
+  const b = await import('../js/bilder.js');
+  const d = structuredClone(daten);
+  assert.equal(eigeneArt('  Mul|chen '), 'eigen:Mul chen');
+  assert.deepEqual(eigeneArten(d), []);
+  d.pflege.push({ id: 'x', name: 'x', art: 'pflege', taetigkeit: 'eigen:Mulchen', fenster: [{ von: '03-A', bis: '03-E' }] });
+  assert.equal(reihenfolge(d).at(-1), 'eigen:Mulchen');
+  const rasen = buildTasks(d, new Date(2027, 0, 5)).filter((t) => t.quelleId === 'rasen-duengen');
+  assert.deepEqual([...new Set(rasen.map((t) => t.fensterIndex))].sort(), [0, 1]);
+  // Querformat im Quadrat: seitlich verschiebbar, in der Höhe ohne Spielraum, nie über den Rand
+  assert.deepEqual(b.verschoben(b.MITTIG, -50, 30, 800, 400, 200), { x: 75, y: 50, z: 1 });
+  assert.equal(b.verschoben(b.MITTIG, -900, 0, 800, 400, 200).x, 100);
+});

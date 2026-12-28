@@ -22,10 +22,16 @@ export const TAETIGKEITEN = {
   winterschutz: { label: 'Winterschutz', icon: '🧣' },
   ernten: { label: 'Ernten', icon: '🧺' },
   bluete: { label: 'Blüte', icon: '🌸' },
-  sonstiges: { label: 'Aufgabe', icon: '📝' },
+  sonstiges: { label: 'Sonstiges', icon: '📝' },
   pflege: { label: 'Pflege', icon: '🍃' },
 };
-export const REIHENFOLGE = Object.keys(TAETIGKEITEN);
+
+// Selbst ergänzte Arten stehen als „eigen:Name“ direkt an der Aufgabe. Wird eine nirgends mehr benutzt, verschwindet sie aus der Auswahl.
+export const EIGEN = 'eigen:';
+export const eigeneArt = (name) => EIGEN + name.replace(/[|]/g, ' ').replace(/\s+/g, ' ').trim();
+export const eigeneArten = (daten) => [...new Set([...daten.pflege.map((p) => p.taetigkeit), ...daten.pflanzenarten.flatMap((a) => a.zeitfenster.map((w) => w.taetigkeit))])]
+  .filter((t) => t && t.startsWith(EIGEN)).sort((a, b) => a.localeCompare(b, 'de'));
+export const reihenfolge = (daten) => [...Object.keys(TAETIGKEITEN), ...eigeneArten(daten)];
 
 // Tätigkeiten, die für Saatgut im Beutel relevant sind (nicht Ernte, Schnitt usw.)
 export const SAAT_TAETIGKEITEN = new Set(['vorbereiten', 'vorkeimen', 'vorziehen', 'aussaeen', 'stecken', 'pikieren', 'auspflanzen']);
@@ -107,14 +113,14 @@ export function buildTasks(daten) {
     const art = arten[sg.art];
     if (!art) continue;
     for (const [i, w] of art.zeitfenster.entries()) {
-      if (w.art !== 'pflicht' || !SAAT_TAETIGKEITEN.has(w.taetigkeit)) continue;
-      tasks.push({ fensterIndex: i, quelle: 'saatgut', quelleId: sg.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: 'pflicht', von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: null });
+      if (w.art === 'info' || !SAAT_TAETIGKEITEN.has(w.taetigkeit)) continue;
+      tasks.push({ fensterIndex: i, quelle: 'saatgut', quelleId: sg.id, artId: art.id, name: art.name, taetigkeit: w.taetigkeit, art: w.art, von: w.von, bis: w.bis, hinweis: w.hinweis || '', bereich: null });
     }
   }
   // Pflege und eigene Aufgaben (Pflicht oder optional, frei benennbar)
   for (const p of daten.pflege) {
-    for (const f of p.fenster) {
-      tasks.push({ quelle: 'pflege', quelleId: p.id, artId: null, name: p.name, taetigkeit: p.taetigkeit || 'pflege', art: p.art || 'pflege', von: f.von, bis: f.bis, hinweis: p.hinweis || '', bereich: p.bereich || null });
+    for (const [i, f] of p.fenster.entries()) {
+      tasks.push({ fensterIndex: i, quelle: 'pflege', quelleId: p.id, artId: null, name: p.name, taetigkeit: p.taetigkeit || 'pflege', art: p.art || 'pflege', von: f.von, bis: f.bis, hinweis: p.hinweis || '', bereich: p.bereich || null });
     }
   }
   return tasks;
@@ -147,7 +153,7 @@ export function bluetenLuecken(zeilen) {
 
 // Frühester Saatbeginn einer Art ab dem aktuellen Slot (für den Wunschzettel)
 export function naechsteSaat(art, slot) {
-  const kandidaten = art.zeitfenster.filter((w) => w.art === 'pflicht' && SAAT_TAETIGKEITEN.has(w.taetigkeit));
+  const kandidaten = art.zeitfenster.filter((w) => w.art !== 'info' && SAAT_TAETIGKEITEN.has(w.taetigkeit));
   if (!kandidaten.length) return null;
   kandidaten.sort((a, b) => slotsUntilStart(a, slot) - slotsUntilStart(b, slot));
   return kandidaten[0];
