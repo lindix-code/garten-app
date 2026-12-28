@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.19.2';
+const CACHE = 'garten-app-0.19.3';
 // Texterkennung für den Tütchen-Scan: wird erst beim ersten Scan geladen und bleibt über App-Versionen hinweg liegen.
 // Nur bei einer neuen Fassung in vendor/tesseract/ den Namen ändern.
 const SCAN_CACHE = 'garten-scan-1';
@@ -47,8 +47,8 @@ const DATEIEN = [
   'bilder/hochbeet.svg',
   'bilder/holunder.jpg',
   'bilder/holunder.svg',
-  'bilder/krokus.jpg',
-  'bilder/krokus.svg',
+  'bilder/krokus2.jpg',
+  'bilder/krokus2-gross.jpg',
   'bilder/narzisse2.jpg',
   'bilder/narzisse2-gross.jpg',
   'bilder/pfingstrose.jpg',
@@ -71,14 +71,14 @@ const DATEIEN = [
   'bilder/schwertlilie2-gross.jpg',
   'bilder/sonnenhut.jpg',
   'bilder/sonnenhut.svg',
-  'bilder/tulpe.jpg',
-  'bilder/tulpe.svg',
+  'bilder/tulpe2.jpg',
+  'bilder/tulpe2-gross.jpg',
   'bilder/walnuss.jpg',
   'bilder/walnuss.svg',
   'bilder/zierkirsche2.jpg',
   'bilder/zierkirsche2-gross.jpg',
-  'bilder/zwiebel.jpg',
-  'bilder/zwiebel.svg',
+  'bilder/zwiebel2.jpg',
+  'bilder/zwiebel2-gross.jpg',
 ];
 
 self.addEventListener('install', (event) => {

@@ -132,3 +132,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.19.2
 - Eigene Bilder auch für Rose, Schwertlilie, Fette Henne und Schlüsselblume.
+
+## Version 0.19.3
+- Eigene Bilder auch für Krokus, Tulpe und Zwiebelblume (Zierlauch).

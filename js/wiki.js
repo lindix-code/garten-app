@@ -4,7 +4,7 @@
 // Reihenfolge der Steckbrief-Angaben: Beschriftung und Wert
 export const PFLANZEN = {
   tulpe: {
-    bild: 'tulpe', latein: 'Tulipa',
+    bild: 'tulpe2', latein: 'Tulipa',
     steckbrief: [['Standort', 'Sonnig, lockerer Boden'], ['Gießen', 'Bei Trockenheit in der Blüte'], ['Pflanztiefe', '10 bis 15 cm'], ['Giftig', 'Ja, alle Teile']],
     wissen: [
       ['Nach der Blüte', 'Die verblühten Köpfe abschneiden, das Laub aber stehen lassen, bis es vergilbt ist. So sammelt die Zwiebel Kraft für das nächste Jahr.'],
@@ -24,7 +24,7 @@ export const PFLANZEN = {
     quelle: 'Utopia, Gartenjournal',
   },
   krokus: {
-    bild: 'krokus', latein: 'Crocus',
+    bild: 'krokus2', latein: 'Crocus',
     steckbrief: [['Standort', 'Sonnig bis halbschattig'], ['Gießen', 'Im Sommer eher trocken'], ['Pflanztiefe', '6 bis 10 cm'], ['Winterhart', 'Bis etwa −20 °C']],
     wissen: [
       ['Für Bienen', 'Krokusse gehören zu den ersten Pollenquellen für Bienen und Hummeln.'],
@@ -34,7 +34,7 @@ export const PFLANZEN = {
     quelle: 'Gartenjournal',
   },
   'zwiebelblume-unbekannt': {
-    bild: 'zwiebel', latein: '',
+    bild: 'zwiebel2', latein: '',
     steckbrief: [['Pflanztiefe', 'Zwei- bis dreimal so tief, wie die Zwiebel hoch ist'], ['Gießen', 'Nach dem Setzen einmal kräftig']],
     wissen: [
       ['Name herausfinden', 'Mach im Frühjahr ein Foto, wenn sie blüht. Dann lässt sich die Pflanze bestimmen und hier umbenennen.'],
@@ -271,7 +271,7 @@ export const ANLEITUNGEN = [
     quelle: 'toom',
   },
   {
-    id: 'zwiebeln', titel: 'Zwiebelblumen stecken', bild: 'tulpe',
+    id: 'zwiebeln', titel: 'Zwiebelblumen stecken', bild: 'tulpe2',
     kurz: 'Tulpen, Narzissen und Krokusse im Herbst',
     wann: 'September bis November, Tulpen eher ab Oktober',
     schritte: [
