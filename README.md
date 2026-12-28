@@ -76,3 +76,8 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Kalender: kleine Pfeile neben dem Monatsnamen, Monat per Wischen wechseln, Tage mit Eintrag als salbeigrüne Kachel statt Punkt und Kreis.
 - Tagebuch: Einträge laufen ab dem gewählten Tag rückwärts, Fotos über die ganze Breite, mehrere Fotos zum Durchwischen. Anlegen und Bearbeiten in einem eigenen Bogen.
 - Blühkalender: Plus zum Eintragen einer Pflanze mit Blütezeit. Neues Säckchen-Icon für den Saatbeutel.
+
+## Version 0.13.0
+- Mein Garten als Wiki: Übersicht mit gezeichneten Kacheln, Suche und Filter, darüber die nächsten Aufgaben. Jede Pflanze hat eine eigene Seite mit Steckbrief, Pflegejahr, Tipps und passenden Tagebucheinträgen.
+- Neuer Bereich „Anleitungen“: Hochbeet befüllen, Apfelbaum schneiden, Zwiebelblumen stecken, Himbeeren schneiden, Stauden teilen.
+- Texte stehen in `js/wiki.js`, die Zeichnungen in `bilder/`. Pflanzen ohne eigene Zeichnung zeigen `gruen`.

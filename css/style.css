@@ -450,3 +450,96 @@ body.fix-kopf .aufg-fix { margin: 0 -18px 8px; padding: 0 18px; }
 .sheet-inhalt > .feld { display: block; margin-bottom: 12px; }
 img[data-foto]:not([src]) { color: transparent; }
 .knopf.neu-aufgabe { margin-left: 0; }
+
+/* ===== Mein Garten als Wiki ===== */
+:root { --ruhig: #6f6a65; }
+@media (prefers-color-scheme: dark) { :root { --ruhig: #aaa39c; } .held img, .kachel img, .jetzt-karte img, .anl-gross img, .anl-klein img, .schichten img { filter: brightness(0.93); } }
+#view button.kachel, .jetzt-karte, .anl-gross, .anl-klein, .notiz { border: 0; padding: 0; background: none; color: var(--text); text-align: left; font: inherit; width: 100%; }
+.wiki-segment { display: grid; grid-template-columns: 1fr 1fr; background: var(--karte); border-radius: 999px; padding: 5px; margin-bottom: 14px; }
+.wiki-segment button, .filter button { border: 0; min-height: 44px; border-radius: 999px; background: none; font-weight: 500; }
+.wiki-segment button[aria-pressed="true"], .filter button[aria-pressed="true"] { background: var(--salbei); color: #2a2826; }
+.wiki-suche { border-radius: 999px; -webkit-appearance: none; appearance: none; }
+.wiki-lauf { display: flex; gap: 10px; overflow-x: auto; margin: 14px -18px 0; padding: 0 18px; scrollbar-width: none; }
+.wiki-lauf::-webkit-scrollbar { display: none; }
+#view .jetzt-karte { flex: 0 0 min(268px, 78vw); width: auto; display: flex; align-items: center; gap: 12px; background: var(--karte); border-radius: 22px; padding: 10px; }
+#view .jetzt-karte.an { background: var(--salbei-hell); }
+.jetzt-karte img { width: 62px; height: 62px; border-radius: 15px; flex: none; }
+.jetzt-karte span, .anl-klein span, .anl-gross span { display: grid; min-width: 0; }
+.jetzt-karte small, .anl-klein small, .notiz small, .schichten small { font-size: 0.86rem; color: var(--ruhig); }
+.jetzt-karte b, .anl-klein b { font: 700 1.1rem/1.2 var(--serif); }
+.jetzt-karte em, .anl-klein em, .anl-gross em, .schichten em { font-style: normal; font-size: 0.93rem; line-height: 1.35; color: var(--ruhig); }
+.wiki-lauf.filter { gap: 6px; margin: 16px -18px 14px; }
+.filter button { flex: none; padding: 0 16px; background: var(--karte); font-size: 0.94rem; }
+.kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+.kachel { display: flex; flex-direction: column; gap: 2px; }
+.kachel img { width: 100%; aspect-ratio: 1 / 1; border-radius: 20px; display: block; margin-bottom: 3px; background: #f2ecdf; }
+.kachel b { font-size: 0.9rem; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+.kachel span { font-size: 0.82rem; line-height: 1.25; color: var(--ruhig); overflow-wrap: anywhere; }
+.wiki-leer, .wiki-text { color: var(--ruhig); margin: 0; }
+.wiki-breit { width: 100%; margin-top: 26px; }
+.wiki-sort { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.wiki-sort .knopf { flex: none; background: var(--salbei); color: #2a2826; }
+.wiki-teil h2 { font: 700 1.3rem/1.2 var(--serif); }
+.sort-zeile { display: flex; align-items: center; gap: 10px; background: var(--karte); border-radius: 20px; padding: 8px 14px 8px 6px; margin-bottom: 8px; }
+.sort-zeile img { width: 44px; height: 44px; border-radius: 12px; }
+.anl-liste { display: grid; gap: 12px; }
+#view .anl-gross { background: var(--salbei-hell); border-radius: 26px; overflow: hidden; }
+.anl-gross img { display: block; width: 100%; height: 230px; object-fit: cover; object-position: 50% 100%; }
+.anl-gross span { padding: 14px 18px 18px; gap: 4px; }
+.anl-gross b { font: 700 1.4rem/1.2 var(--serif); }
+#view .anl-klein { display: flex; align-items: center; gap: 14px; background: var(--karte); border-radius: 24px; padding: 12px; }
+.anl-klein span { gap: 3px; }
+.anl-klein img { width: 84px; height: 84px; border-radius: 17px; flex: none; }
+
+/* Einzelne Seite: Bild oben über die ganze Breite, ohne Kopfzeile */
+body.wiki-offen header { display: none; }
+body.wiki-offen main { padding-top: 0; }
+.held { position: relative; margin: 0 -18px; }
+.held img { display: block; width: 100%; height: calc(330px + env(safe-area-inset-top)); object-fit: cover; object-position: 50% 30%; background: #f2ecdf; }
+.held .rund { position: absolute; left: 16px; top: calc(env(safe-area-inset-top) + 16px); width: 48px; height: 48px; background: var(--bg); }
+.wiki-seite { padding-top: 20px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+.wiki-seite section { margin: 0; }
+.wiki-seite h2 { font: 700 1.45rem/1.2 var(--serif); letter-spacing: -0.01em; margin: 0 0 12px; }
+.wiki-seite h3 { font-size: 1rem; line-height: 1.3; color: var(--text); margin: 0 0 3px; }
+.wiki-titel h1 { font-size: 2.1rem; overflow-wrap: anywhere; hyphens: auto; }
+.wiki-titel p { margin: 5px 0 0; color: var(--ruhig); }
+.jetzt-zeile { display: flex; align-items: center; gap: 14px; background: var(--salbei-hell); border-radius: 22px; padding: 14px 18px; }
+.jetzt-zeile + .jetzt-zeile { margin-top: -18px; }
+.jetzt-zeile b { display: block; font-weight: 600; }
+.jetzt-zeile span { font-size: 0.93rem; color: var(--ruhig); }
+.jetzt-zeile .haken { position: relative; }
+.jetzt-zeile .haken::before { content: ""; position: absolute; inset: -10px; }
+.steckbrief { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.steckbrief div { background: var(--karte); border-radius: 20px; padding: 13px 15px; }
+.steckbrief dt { font-size: 0.88rem; color: var(--ruhig); }
+.steckbrief dd { margin: 2px 0 0; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; hyphens: auto; }
+.jahr-kopf { display: grid; grid-template-columns: 104px repeat(12, minmax(0, 1fr)); font-size: 0.8rem; color: var(--ruhig); text-align: center; padding-bottom: 8px; }
+.jahr-zeile { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; padding-bottom: 9px; font-size: 0.9rem; }
+.jahr-hinweise { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 0.93rem; color: var(--ruhig); }
+.jahr-hinweise b { font-weight: 600; color: var(--text); }
+.wiki-absatz + .wiki-absatz { margin-top: 14px; }
+.wiki-absatz p, .schritte p { margin: 0; line-height: 1.5; }
+.notiz-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.wiki-seite .notiz-kopf h2 { margin: 0; }
+.rund.salbei { background: var(--salbei); color: #2a2826; }
+#view .notiz { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--karte); border-radius: 22px; padding: 14px 14px 14px 18px; margin-bottom: 10px; }
+.notiz-text { display: grid; gap: 2px; min-width: 0; }
+.notiz-text b { font: 700 1.12rem/1.3 var(--serif); }
+.notiz-text > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.4; }
+.notiz img { width: 64px; height: 64px; object-fit: cover; border-radius: 15px; flex: none; }
+.wiki-seite .knoepfe { margin: 0; }
+.wiki-quelle { margin: 0; font-size: 0.85rem; color: var(--ruhig); }
+.schichten { border-radius: 22px; overflow: hidden; background: var(--karte); margin-bottom: 12px; }
+.schichten > div { position: relative; display: grid; min-height: 98px; padding-left: 112px; }
+.schichten img { position: absolute; left: 0; top: 0; width: 112px; height: 100%; object-fit: cover; }
+.schichten > div > span { display: grid; align-content: center; padding: 12px 16px; }
+.schichten > div + div > span { border-top: 1px solid var(--linie); }
+.schichten > p { margin: 0; padding: 11px 16px; border-top: 3px dashed var(--ruhig); font-size: 0.93rem; }
+.schichten b { font-size: 1.02rem; font-weight: 600; }
+.pillen { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+.pillen span { background: var(--karte); border-radius: 999px; padding: 7px 15px; font-size: 0.95rem; }
+.pillen + .wiki-text { margin-top: 12px; }
+.schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; counter-reset: s; }
+.schritte li { display: flex; gap: 14px; counter-increment: s; }
+.schritte li::before { content: counter(s); flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--salbei); color: #2a2826; display: grid; place-items: center; font: 700 1.05rem/1 var(--serif); }
+.schritte li > div { padding-top: 5px; }
