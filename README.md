@@ -101,3 +101,8 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Aufgaben eintragen: Kästchen „Zeitkritisch“ (Standard: aus), Art als Knöpfe mit eigenen Ergänzungen (`eigen:Name`), Vorgabe ist der gewählte Monat, ein Zeitraum je Formular. Aufgaben mit zwei Zeiträumen bleiben erhalten, bearbeitet wird der angetippte.
 - Tagebuch: nur Einträge des gewählten Tages. Fotos lassen sich im Quadrat zurechtschieben (`lage` am Eintrag), umsortieren und mit zwei Fingern vergrößern, ohne dass die Seite mitzoomt (`js/bilder.js`).
 - Mein Garten: Blühkalender als zweiter Bereich, Anleitungen als eigener Reiter, Symbole im Steckbrief (`js/symbole.js`).
+
+## Version 0.18.0
+- Aufgaben: eine Liste je Monat ohne Trennung nach Zeitdruck, Zeitkritisches ist unter dem Zeitraum vermerkt. Arten kompakt und alphabetisch, Hervorhebung in Salbei. Formulare haben oben Speichern und Schließen.
+- Mein Garten: Suche über dem Umschalter (gilt auch im Blühkalender), Leiste mit anstehenden Pflanzen entfernt.
+- Saatbeutel: Liste mit Filter Blumen und Nutzpflanzen, Angaben als Pop-up, Packungsfotos ausgeblendet. Haltbarkeit immer als MM/JJJJ (`haltbarText`), vorhandene Einträge werden umgeschrieben.

@@ -261,3 +261,20 @@ export function vorkommen(t, heute, horizont = 12) {
 export function wichtigKey(t) {
   return [t.quelleId, t.taetigkeit, t.von].join('|');
 }
+
+// Haltbarkeit immer als MM/JJJJ. Steht auf der Packung nur ein Jahr, gilt sie bis Dezember. Unlesbares bleibt stehen.
+const MONATSNAMEN = ['jan', 'feb', 'mär', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dez'];
+export function haltbarText(wert) {
+  const t = String(wert ?? '').trim().replace(/^(?:mindestens\s+)?(?:haltbar\s+)?bis\s+/i, '');
+  const fertig = (monat, jahr) => `${String(monat).padStart(2, '0')}/${jahr.length === 2 ? `20${jahr}` : jahr}`;
+  let m = t.match(/^(?:ende\s+)?(20\d\d)$/i);
+  if (m) return fertig(12, m[1]);
+  m = t.match(/^(?:\d{1,2}\.\s*)?(0?[1-9]|1[0-2])\s*[./ -]\s*(20\d\d|\d\d)$/);
+  if (m) return fertig(Number(m[1]), m[2]);
+  m = t.match(/^(20\d\d)-(0[1-9]|1[0-2])(?:-\d\d)?$/);
+  if (m) return fertig(m[2], m[1]);
+  m = t.match(/^(?:\d{1,2}\.\s*|ende\s+|mitte\s+|anfang\s+)?(\p{L}{3,})\.?\s*(20\d\d|\d\d)$/iu);
+  const nr = m ? MONATSNAMEN.indexOf(m[1].toLowerCase().slice(0, 3).replace('mae', 'mär')) : -1;
+  return nr >= 0 ? fertig(nr + 1, m[2]) : t || null;
+}
+export const haltbarOk = (wert) => !wert || /^(0[1-9]|1[0-2])\/20\d\d$/.test(wert);

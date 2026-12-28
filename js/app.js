@@ -1,5 +1,5 @@
 import {
-  MONATE, MON_KURZ, TAETIGKEITEN, SLOTS, reihenfolge, EIGEN, eigeneArt, eigeneArten,
+  MONATE, MON_KURZ, TAETIGKEITEN, haltbarText, haltbarOk, SLOTS, reihenfolge, EIGEN, eigeneArt, eigeneArten,
   slotLabel, fensterLabel, todaySlot, isActive,
   overlapsMonth, windowYear, taskKey, balken, indexById, buildTasks, parseSlot,
   bluetenZeilen, bluetenLuecken, naechsteSaat,
@@ -15,7 +15,7 @@ import { MITTIG, istMittig, lageStil, ausschnittWaehlen, fotoZoom, rasterZiehen 
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.17.0';
+const APP_VERSION = '0.18.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];
@@ -34,10 +34,10 @@ const entwurf = { id: null, titel: '', text: '', fotos: [], lage: {} };   // neu
 let eintragForm = null;          // offener Bogen: entwurf oder Kopie eines vorhandenen Eintrags
 let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
 let erledigteZeigen = false;
-let optionalOffen = true;
 const wiki = { seite: 'pflanzen', filter: '', suche: '', pflanze: null, anleitung: null, sortieren: false, alleNotizen: false, scroll: 0 };   // Zustand von „Mein Garten“
 let scan = null;                 // laufender Tütchen-Scan: { fotos, text, sgId, schritt }
-let saatOffen = null;            // nach dem Scan aufgeklappter Eintrag
+let saatOffen = null;            // Samen, dessen Pop-up offen ist
+let saatFilter = '';             // '' = alle, 'blumen' oder 'nutzpflanzen'
 let viewer = null;               // { liste: [{id, datum, titel}], i }
 let aktivesForm = null;
 let artEditId = null;
@@ -64,6 +64,7 @@ function migrieren() {
   d.pflege ||= [];
   d.saatgut ||= [];
   nachtragen(store);
+  for (const s of d.saatgut) s.haltbar_bis = haltbarText(s.haltbar_bis);
   const arten = indexById(d.pflanzenarten);
   for (const gp of d.gartenpflanzen) {
     if (!gp.kategorie && arten[gp.art]) gp.kategorie = kategorieFuer(arten[gp.art]);
@@ -383,7 +384,7 @@ function aufgabeZeile(t, jahr) {
   const wichtig = !!store.wichtig[wichtigKey(t)];
   return `<div class="zeile${fertig ? ' fertig' : ''}${wichtig ? ' wichtig' : ''}">
     <button class="haken" data-action="toggle" data-key="${esc(key)}" data-name="${esc(t.name)}" data-tat="${esc(info.label)}" aria-pressed="${fertig}" aria-label="${fertig ? 'Als offen markieren' : 'Als erledigt markieren'}"></button>
-    <div class="mitte"><b>${esc(t.name)}${t.quelle === 'saatgut' ? ' <span class="chip">Saatbeutel</span>' : ''}</b>${t.hinweis ? `<span class="zl-hinweis">${esc(t.hinweis)}</span>` : ''}<small>${esc(fensterLabel(t))}${uebersprungen ? ' · übersprungen' : ''}</small></div>
+    <div class="mitte"><b>${esc(t.name)}${t.quelle === 'saatgut' ? ' <span class="chip">Saatbeutel</span>' : ''}</b>${t.hinweis ? `<span class="zl-hinweis">${esc(t.hinweis)}</span>` : ''}<small>${esc(fensterLabel(t))}${t.art === 'pflicht' ? '<span class="kritisch">Zeitkritisch</span>' : ''}${uebersprungen ? ' · übersprungen' : ''}</small></div>
     <button class="stift stern" data-action="wichtig" data-wk="${esc(wichtigKey(t))}" aria-pressed="${wichtig}" aria-label="${wichtig ? 'Nicht mehr hervorheben' : 'Als wichtig hervorheben'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></svg></button>
     ${bearbeitbar ? `<button class="stift" data-action="aufg-edit" data-quelle="${t.quelle}" data-id="${esc(t.quelleId)}" data-art="${esc(t.artId || '')}" data-i="${t.fensterIndex}" data-key="${esc(key)}" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>` : ''}
   </div>`;
@@ -399,7 +400,7 @@ function viewAufgaben() {
     const m = (m0 + k) % 12;
     const jahr = jahr0 + (m0 + k >= 12 ? 1 : 0);
     const imMonat = alleVorkommen.filter((v) => v.idx === k).map((v) => ({ t: v.t, jahr: v.jahr }));
-    const offen = imMonat.filter((x) => x.t.art === 'pflicht' && !store.erledigt[taskKey(x.t, x.jahr)] && !store.uebersprungen[taskKey(x.t, x.jahr)]).length;
+    const offen = imMonat.filter((x) => !store.erledigt[taskKey(x.t, x.jahr)] && !store.uebersprungen[taskKey(x.t, x.jahr)]).length;
     return { m, jahr, imMonat, offen };
   };
 
@@ -410,11 +411,10 @@ function viewAufgaben() {
 
   const { m, jahr, imMonat, offen } = monatInfo(aufMonat);
   const beginntHier = (t) => (Math.floor(parseSlot(t.von) / 3) === m ? 1 : 0);
-  const sortieren = (a, b) => (beginntHier(b.t) - beginntHier(a.t)) || (parseSlot(a.t.von) - parseSlot(b.t.von)) || a.t.name.localeCompare(b.t.name, 'de');
+  const sortieren = (a, b) => ((b.t.art === 'pflicht') - (a.t.art === 'pflicht')) || (beginntHier(b.t) - beginntHier(a.t)) || (parseSlot(a.t.von) - parseSlot(b.t.von)) || a.t.name.localeCompare(b.t.name, 'de');
   const erledigt = (x) => !!(store.erledigt[taskKey(x.t, x.jahr)] || store.uebersprungen[taskKey(x.t, x.jahr)]);
   const sichtbar = (x) => erledigteZeigen || !erledigt(x);
-  const pflicht = imMonat.filter((x) => x.t.art === 'pflicht').sort(sortieren);
-  const pflege = imMonat.filter((x) => x.t.art === 'pflege').sort(sortieren);
+  const aufgaben = [...imMonat].sort(sortieren);
   const nFertig = imMonat.filter(erledigt).length;
 
   const wichtigX = (x) => !!store.wichtig[wichtigKey(x.t)];
@@ -430,14 +430,8 @@ function viewAufgaben() {
 
   let html = `<div class="aufg-fix"><div class="monatschips" id="monatschips">${chips}</div>
     <div class="aufg-kopf"><h2>${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}</h2><span>${offen ? `${offen} offen` : 'nichts offen'}</span></div></div>`;
-  const pflichtHtml = gruppen(pflicht);
-  html += pflichtHtml || `<div class="leer-karte"><b>${pflicht.length ? 'Alles erledigt' : 'Nichts Dringendes'}</b>${pflicht.length ? 'In diesem Monat ist nichts mehr offen.' : 'In diesem Monat ist keine Aufgabe zeitkritisch.'}</div>`;
+  html += gruppen(aufgaben) || `<div class="leer-karte"><b>${aufgaben.length ? 'Alles erledigt' : 'Nichts zu tun'}</b>${aufgaben.length ? 'In diesem Monat ist nichts mehr offen.' : 'In diesem Monat steht keine Aufgabe an.'}</div>`;
   if (nFertig) html += `<div class="aufg-fuss"><span>${nFertig} erledigt</span><button data-action="erledigt-zeigen">${erledigteZeigen ? 'Ausblenden' : 'Anzeigen'}</button></div>`;
-  const pflegeSichtbar = pflege.filter(sichtbar);
-  if (pflegeSichtbar.length) {
-    html += `<div class="opt${optionalOffen ? ' offen' : ''}"><button data-action="opt-toggle">Ohne Zeitdruck <span>${pflegeSichtbar.length} ${optionalOffen ? '▴' : '▾'}</span></button>
-      <div class="inh">${pflegeSichtbar.map((x) => aufgabeZeile(x.t, x.jahr)).join('')}</div></div>`;
-  }
   html += '<button class="knopf klein neu-aufgabe" data-action="pf-neu">+ Eigene Aufgabe</button>';
   return html;
 }
@@ -446,7 +440,9 @@ function viewAufgaben() {
 
 function viewBluehen() {
   const heute = new Date();
-  const zeilen = bluetenZeilen(store.daten);
+  const suche = wiki.suche.trim().toLowerCase();
+  const zeilen = bluetenZeilen(store.daten).filter((z) => `${z.name} ${z.notiz}`.toLowerCase().includes(suche));
+  if (!zeilen.length) return `<p class="wiki-leer">${suche ? 'Keine Pflanze gefunden.' : 'Hier ist noch nichts eingetragen.'}</p>`;
   const heuteSlot = todaySlot(heute);
   const marker = ((heuteSlot + 0.5) / 36) * 100;
   const kopf = `<div class="monatskopf">${MON_KURZ.map((m) => `<span>${m.charAt(0)}</span>`).join('')}</div>`;
@@ -512,13 +508,8 @@ function kacheln() {
 }
 
 function wikiPflanzen() {
-  if (wiki.sortieren) return wikiSortieren();
-  const jetzt = gartenAufgaben().slice(0, 6).map(({ t, aktiv }) => `<button class="jetzt-karte${aktiv ? ' an' : ''}" data-action="wiki-pflanze" data-id="${esc(t.quelleId)}">
-    <img src="bilder/${bildName(t.artId)}.jpg" alt=""><span><small>${aktiv ? 'Jetzt' : `Ab ${slotLang(t.von)}`}</small><b>${esc(kurzName(t))}</b><em>${esc(tl(t.taetigkeit).label)}</em></span></button>`).join('');
   const anzahl = (k) => store.daten.gartenpflanzen.filter((g) => !k || g.kategorie === k).length;
-  return `<input class="feld wiki-suche" type="search" data-feld="wiki-suche" value="${esc(wiki.suche)}" placeholder="Pflanze suchen" aria-label="Pflanze suchen" autocomplete="off">
-    ${jetzt ? `<div class="wiki-lauf jetzt">${jetzt}</div>` : ''}
-    <div class="wiki-lauf filter">${FILTER.map(([k, t]) => `<button data-action="wiki-filter" data-k="${k}" aria-pressed="${wiki.filter === k}">${esc(t)} (${anzahl(k)})</button>`).join('')}</div>
+  return `<div class="wiki-lauf filter">${FILTER.map(([k, t]) => `<button data-action="wiki-filter" data-k="${k}" aria-pressed="${wiki.filter === k}">${esc(t)} (${anzahl(k)})</button>`).join('')}</div>
     <div id="wiki-gitter">${kacheln()}</div>
     <button class="knopf leise wiki-breit" data-action="wiki-sortieren">Reihenfolge ändern</button>`;
 }
@@ -622,7 +613,9 @@ function viewGarten() {
   const gp = pflanzeOffen();
   if (gp) return wikiPflanzenseite(gp);
   const seite = (id, text) => `<button data-action="wiki-seite" data-k="${id}" aria-pressed="${wiki.seite === id}">${text}</button>`;
-  return `<div class="wiki-segment">${seite('pflanzen', 'Pflanzen')}${seite('bluehen', 'Blühkalender')}</div>${wiki.seite === 'pflanzen' ? wikiPflanzen() : viewBluehen()}`;
+  if (wiki.sortieren) return wikiSortieren();
+  return `<input class="feld wiki-suche" type="search" data-feld="wiki-suche" value="${esc(wiki.suche)}" placeholder="Pflanze suchen" aria-label="Pflanze suchen" autocomplete="off">
+    <div class="wiki-segment">${seite('pflanzen', 'Pflanzen')}${seite('bluehen', 'Blühkalender')}</div>${wiki.seite === 'pflanzen' ? wikiPflanzen() : `<div id="wiki-gitter">${viewBluehen()}</div>`}`;
 }
 
 function viewAnleitungen() {
@@ -646,36 +639,60 @@ function wikiZurueck() {
 
 // ---------- Ansicht: Saatbeutel ----------
 
+const saatGruppe = (art) => (kategorieFuer(art) === 'nutzpflanzen' ? 'nutzpflanzen' : 'blumen');
+const saatFenster = (art) => art.zeitfenster.filter((w) => w.art !== 'info' && SAAT.includes(w.taetigkeit));
+
 function viewSaatbeutel() {
   const slot = todaySlot(new Date());
-  let html = `<div class="saat-knoepfe"><button class="knopf salbei" data-action="scan-neu">${KAMERA}Tütchen scannen</button><button class="knopf leise" data-action="sg-neu">Von Hand</button></div><section>`;
-  if (!store.daten.saatgut.length) html += '<p class="leer">Noch kein Saatgut eingetragen.</p>';
-  for (const sg of store.daten.saatgut) {
-    const art = artVon(sg.art);
-    if (!art) continue;
-    const fenster = art.zeitfenster.filter((w) => w.art !== 'info' && SAAT.includes(w.taetigkeit));
-    const aktiv = fenster.find((w) => isActive(w, slot));
-    const zeiten = art.zeitfenster.filter((w) => fenster.includes(w) || ['bluete', 'ernten'].includes(w.taetigkeit)).sort((a, b) => parseSlot(a.von) - parseSlot(b.von));
-    const zeilen = zeiten.map((w) => `<li><strong>${esc(saatWort(w.taetigkeit))}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
-    const angaben = [['Menge', sg.menge], ['Haltbar bis', sg.haltbar_bis], ['Standort', sg.standort], ['Abstand', sg.abstand], ['Saattiefe', sg.tiefe], ['Keimdauer', sg.keimdauer], ['Höhe', sg.hoehe]].filter(([, wert]) => wert);
-    html += `<details class="karte"${saatOffen === sg.id ? ' open' : ''}>
-      <summary><img class="saat-bild" src="bilder/${bildName(art.id)}.jpg" alt=""><span class="st"><span class="karten-titel">${esc(art.name)}${sg.sorte ? ' · ' + esc(sg.sorte) : ''}</span>
-      <span class="meta"><span class="chip">${esc(STATUS[sg.status] || sg.status)}</span>${aktiv ? ` <span class="chip gruen">${esc(saatWort(aktiv.taetigkeit))}: jetzt</span>` : ''}</span></span></summary>
-      <div class="karten-inhalt">
-        ${sg.fotos && sg.fotos.length ? `<div class="saat-fotos">${sg.fotos.map((f) => `<img data-foto="${esc(f)}" data-action="foto-gross" data-id="${esc(f)}" alt="Foto vom Tütchen">`).join('')}</div>` : ''}
-        ${angaben.length ? `<dl class="saat-angaben">${angaben.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-        ${zeilen ? `<div class="saat-jahr">${jahrBalken(zeiten, saatWort)}</div><ul class="fenster">${zeilen}</ul>` : '<p class="leer">Noch keine Zeiten eingetragen.</p>'}
-        ${sg.hinweis ? `<h3 class="saat-titel">Aussaathinweise</h3><p class="saat-hinweis">${esc(sg.hinweis)}</p>` : ''}
-        ${art.geprueft === false ? '<p class="meta">Richtwert, noch nicht mit der Packung abgeglichen.</p>' : ''}
-        <div class="aktionen">
-          <button class="textknopf" data-action="sg-edit" data-id="${esc(sg.id)}">Bearbeiten</button>
-          <button class="textknopf" data-action="scan-neu" data-id="${esc(sg.id)}">${sg.fotos && sg.fotos.length ? 'Neu scannen' : 'Tütchen scannen'}</button>
-          <button class="textknopf" data-action="art-edit" data-art="${esc(art.id)}">Zeitfenster</button>
-        </div>
-      </div>
-    </details>`;
-  }
-  return html + '</section>';
+  const alle = store.daten.saatgut.map((sg) => ({ sg, art: artVon(sg.art) })).filter((x) => x.art);
+  const knopf = (k, text) => `<button data-action="saat-filter" data-k="${k}" aria-pressed="${saatFilter === k}">${text} (${alle.filter((x) => !k || saatGruppe(x.art) === k).length})</button>`;
+  const zeilen = alle.filter((x) => !saatFilter || saatGruppe(x.art) === saatFilter).map(({ sg, art }) => {
+    const aktiv = saatFenster(art).find((w) => isActive(w, slot));
+    return `<button class="saat-zeile" data-action="saat-auf" data-id="${esc(sg.id)}"><img src="bilder/${bildName(art.id)}.jpg" alt="">
+      <span><b>${esc(art.name)}</b>${sg.sorte ? `<em>${esc(sg.sorte)}</em>` : ''}<small>${sg.haltbar_bis ? `Haltbar bis ${esc(sg.haltbar_bis)}` : 'Haltbarkeit nicht eingetragen'}</small>
+      ${aktiv || sg.status !== 'im_beutel' ? `<span class="saat-chips">${aktiv ? `<span class="chip gruen">${esc(saatWort(aktiv.taetigkeit))}: jetzt</span>` : ''}${sg.status !== 'im_beutel' ? `<span class="chip">${esc(STATUS[sg.status] || sg.status)}</span>` : ''}</span>` : ''}</span></button>`;
+  }).join('');
+  return `<div class="saat-knoepfe"><button class="knopf salbei" data-action="scan-neu">${KAMERA}Tütchen scannen</button><button class="knopf leise" data-action="sg-neu">Von Hand</button></div>
+    <div class="wiki-lauf filter saat-filter">${knopf('', 'Alle')}${knopf('blumen', 'Blumen')}${knopf('nutzpflanzen', 'Nutzpflanzen')}</div>
+    ${zeilen ? `<div class="saat-liste">${zeilen}</div>` : `<p class="leer">${alle.length ? 'In dieser Gruppe ist noch kein Saatgut.' : 'Noch kein Saatgut eingetragen.'}</p>`}`;
+}
+
+// Alle Angaben zu einem Samen als Pop-up. Die Fotos der Packung bleiben gespeichert, sind aber erst auf Wunsch zu sehen.
+function zeigeSamen(id, mitFotos = false) {
+  const sg = store.daten.saatgut.find((x) => x.id === id);
+  const art = sg && artVon(sg.art);
+  if (!art) { schliesseSheet(); return; }
+  saatOffen = id;
+  aktivesForm = null;
+  artEditId = null;
+  sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+  const fenster = saatFenster(art);
+  const zeiten = art.zeitfenster.filter((w) => fenster.includes(w) || ['bluete', 'ernten'].includes(w.taetigkeit)).sort((a, b) => parseSlot(a.von) - parseSlot(b.von));
+  const zeilen = zeiten.map((w) => `<li><strong>${esc(saatWort(w.taetigkeit))}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
+  const angaben = [['Stand', STATUS[sg.status] || sg.status], ['Menge', sg.menge], ['Haltbar bis', sg.haltbar_bis || 'nicht eingetragen'], ['Standort', sg.standort], ['Abstand', sg.abstand], ['Saattiefe', sg.tiefe], ['Keimdauer', sg.keimdauer], ['Höhe', sg.hoehe]].filter(([, wert]) => wert);
+  const fotos = sg.fotos || [];
+  oeffnen(`<div class="form-kopf saat-kopf"><img src="bilder/${bildName(art.id)}.jpg" alt=""><div><h2>${esc(art.name)}</h2>${sg.sorte ? `<p class="meta">${esc(sg.sorte)}</p>` : ''}</div>
+      <button class="rund" data-action="schliessen" aria-label="Schließen">${KREUZ}</button></div>
+    <dl class="saat-angaben">${angaben.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+    ${zeilen ? `<div class="saat-jahr">${jahrBalken(zeiten, saatWort)}</div><ul class="fenster">${zeilen}</ul>` : '<p class="leer">Noch keine Zeiten eingetragen.</p>'}
+    ${sg.hinweis ? `<h3 class="saat-titel">Aussaathinweise</h3><p class="saat-hinweis">${esc(sg.hinweis)}</p>` : ''}
+    ${art.geprueft === false ? '<p class="meta">Richtwert, noch nicht mit der Packung abgeglichen.</p>' : ''}
+    ${fotos.length ? `<button class="textknopf saat-fotoknopf" data-action="saat-fotos" aria-expanded="${mitFotos}">${KAMERA}Fotos der Packung (${fotos.length})</button>
+    <div class="saat-fotos"${mitFotos ? '' : ' hidden'}>${fotos.map((f) => `<img data-foto="${esc(f)}" data-action="foto-gross" data-id="${esc(f)}" alt="Foto der Packung">`).join('')}</div>` : ''}
+    <div class="bogen-knoepfe saat-aktionen">
+      <button class="knopf salbei" data-action="sg-edit" data-id="${esc(sg.id)}">Bearbeiten</button>
+      <button class="knopf leise" data-action="scan-neu" data-id="${esc(sg.id)}">${fotos.length ? 'Neu scannen' : 'Tütchen scannen'}</button>
+      <button class="knopf leise" data-action="art-edit" data-art="${esc(art.id)}">Zeiten ändern</button>
+    </div>`);
+  fotosLaden($sheet, sheetUrls);
+}
+
+// Nach dem Speichern wieder das Pop-up des Samens zeigen
+function zurueckZumSamen(id) {
+  speichern();
+  render();
+  zeigeSamen(id);
+  return 'offen';
 }
 
 // ---------- Ansicht: Profil ----------
@@ -780,13 +797,21 @@ function schliesseSheet() {
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   aktivesForm = null;
   artEditId = null;
+  saatOffen = null;
 }
 
 // ---------- Eingabemasken ----------
 
+const KREUZ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const DISKETTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M7.5 20v-6.5h9V20"/></svg>';
+// Kopf eines Formulars: bleibt beim Scrollen stehen, damit Speichern und Schließen immer erreichbar sind
+const formKopf = (titel, zu = 'schliessen') => `<div class="form-kopf"><h2>${esc(titel)}</h2>
+    <button class="rund salbei" type="submit" form="bogen" aria-label="Speichern">${DISKETTE}</button>
+    <button class="rund" type="button" data-action="${zu}" aria-label="Schließen">${KREUZ}</button></div>`;
+
 function zeigeForm({ titel, felder, speichern: knopf = 'Speichern', loeschen = null, abbrechen = 'schliessen', extra = null, onSave }) {
   aktivesForm = { extra: extra && extra.aktion, onSave, onDelete: loeschen && loeschen.aktion, bestaetigung: (loeschen && loeschen.bestaetigung) || 'Wirklich entfernen?' };
-  oeffnen(`<h2>${esc(titel)}</h2>
+  oeffnen(`${formKopf(titel, abbrechen)}
     <form id="bogen" novalidate>
       ${felder.map(feldHtml).join('')}
       <p class="fehler" hidden></p>
@@ -794,7 +819,6 @@ function zeigeForm({ titel, felder, speichern: knopf = 'Speichern', loeschen = n
         <button class="knopf" type="submit">${esc(knopf)}</button>
         ${extra ? `<button class="knopf leise" type="button" data-action="form-extra">${esc(extra.text)}</button>` : ''}
         ${loeschen ? `<button class="knopf warn" type="button" data-action="form-loeschen">${esc(loeschen.text)}</button>` : ''}
-        <button class="knopf leise" type="button" data-action="${abbrechen}">Abbrechen</button>
       </div>
     </form>`);
 }
@@ -883,6 +907,7 @@ function zeigeBlueteForm() {
   });
 }
 
+const HALTBAR_FEHLER = { fehler: 'Bitte die Haltbarkeit als Monat und Jahr eintragen, zum Beispiel 12/2029.' };
 const SAAT_ANGABEN = [
   { name: 'standort', label: 'Standort', platzhalter: 'z. B. sonnig' },
   { name: 'abstand', label: 'Pflanzabstand', platzhalter: 'z. B. 30 × 40 cm' },
@@ -971,12 +996,12 @@ function zeigeScanPruefen(a) {
   const wahl = ([tat, nr, zeit], ende) => `<select name="${ende}${nr}_${tat}" aria-label="${esc(zeileName(tat, nr))} ${ende}">${zeitOptionen.map((o) => `<option value="${o.wert}"${o.wert === (zeit ? zeit[ende] : '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   aktivesForm = { onSave: scanSpeichern };
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
-  oeffnen(`${scanKopf('Angaben prüfen')}
+  oeffnen(`${formKopf('Angaben prüfen')}
     <div class="saat-fotos">${scan.fotos.map((f) => `<img data-foto="${esc(f)}" alt="Foto vom Tütchen">`).join('')}</div>
     <p class="hinweis-box">${gelesen > 2 ? `${gelesen} Angaben gelesen. Bitte kurz mit dem Tütchen vergleichen.` : 'Hier war wenig zu lesen. Ergänze die Angaben von Hand oder versuch es mit einem schärferen Foto.'}</p>
     <form id="bogen" novalidate>
       ${felder.map(feldHtml).join('')}
-      ${[{ name: 'sorte', label: 'Sorte', wert: a.sorte || alt.sorte }, { name: 'menge', label: 'Menge', wert: a.menge || alt.menge }, { name: 'haltbar', label: 'Haltbar bis', wert: a.haltbar || alt.haltbar_bis },
+      ${[{ name: 'sorte', label: 'Sorte', wert: a.sorte || alt.sorte }, { name: 'menge', label: 'Menge', wert: a.menge || alt.menge }, { name: 'haltbar', label: 'Haltbar bis', platzhalter: 'z. B. 12/2029', wert: haltbarText(a.haltbar) || alt.haltbar_bis },
     ...SAAT_ANGABEN.map((f) => ({ ...f, wert: a[f.name] || alt[f.name] }))].map((f) => feldHtml({ typ: 'text', ...f })).join('')}
       <h3 class="scan-titel">Zeiten vom Tütchen</h3>
       <p class="meta">Ausgefüllte Zeiten gelten für alle Samen dieser Pflanze und erscheinen in deinen Aufgaben. Leere Zeilen ändern nichts.</p>
@@ -991,6 +1016,7 @@ function zeigeScanPruefen(a) {
 }
 
 function scanSpeichern(w) {
+  if (!haltbarOk(haltbarText(w.haltbar))) return HALTBAR_FEHLER;
   const zeiten = [];
   for (const tat of SCAN_ZEITEN) {
     const fenster = [];
@@ -1016,7 +1042,7 @@ function scanSpeichern(w) {
   }
   if (zeiten.length) art.geprueft = true;
 
-  const angaben = { art: art.id, sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, ...saatAngaben(w), fotos: [...scan.fotos] };
+  const angaben = { art: art.id, sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: haltbarText(w.haltbar), ...saatAngaben(w), fotos: [...scan.fotos] };
   let ziel = store.daten.saatgut.find((x) => x.id === scan.sgId);
   if (!ziel) {
     const gleich = store.daten.saatgut.find((x) => x.art === art.id && (!x.sorte || !angaben.sorte || x.sorte.toLowerCase() === angaben.sorte.toLowerCase()));
@@ -1032,9 +1058,8 @@ function scanSpeichern(w) {
     ziel = { id: `sg-${zufall()}`, status: 'im_beutel', ...angaben };
     store.daten.saatgut.unshift(ziel);
   }
-  saatOffen = ziel.id;
   scan = null;   // Fotos gehören jetzt zum Eintrag
-  return null;
+  return zurueckZumSamen(ziel.id);
 }
 
 function zeigeSaatgutForm(id) {
@@ -1046,14 +1071,15 @@ function zeigeSaatgutForm(id) {
       ...(sg ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : artFelder()),
       { name: 'sorte', label: 'Sorte', typ: 'text', wert: sg ? sg.sorte || '' : '' },
       { name: 'menge', label: 'Menge (z. B. 1 Tüte, ca. 30 Samen)', typ: 'text', wert: sg ? sg.menge || '' : '' },
-      { name: 'haltbar', label: 'Haltbar bis (z. B. 2028)', typ: 'text', wert: sg ? sg.haltbar_bis || '' : '' },
+      { name: 'haltbar', label: 'Haltbar bis', typ: 'text', platzhalter: 'z. B. 12/2029', wert: sg ? sg.haltbar_bis || '' : '' },
       ...SAAT_ANGABEN.map((a) => ({ typ: 'text', ...a, wert: (sg && sg[a.name]) || '' })),
       { name: 'status', label: 'Stand', typ: 'select', wert: sg ? sg.status : 'im_beutel', optionen: optionen(Object.entries(STATUS)) },
     ],
     loeschen: sg ? { text: 'Aus dem Saatbeutel entfernen', aktion: () => { store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== id); } } : null,
     onSave: (w) => {
-      const felder = { sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: w.haltbar.trim() || null, ...saatAngaben(w), status: w.status };
-      if (sg) { if (art && w.artName.trim()) art.name = w.artName.trim(); Object.assign(sg, felder); return null; }
+      if (!haltbarOk(haltbarText(w.haltbar))) return HALTBAR_FEHLER;
+      const felder = { sorte: w.sorte.trim() || null, menge: w.menge.trim() || null, haltbar_bis: haltbarText(w.haltbar), ...saatAngaben(w), status: w.status };
+      if (sg) { if (art && w.artName.trim()) art.name = w.artName.trim(); Object.assign(sg, felder); return zurueckZumSamen(sg.id); }
       const r = artAufloesen(w);
       if (r.fehler) return r;
       store.daten.saatgut.push({ id: `sg-${zufall()}`, art: r.artId, ...felder });
@@ -1090,9 +1116,13 @@ function zeigeWunschForm(id) {
 // Monat als Vorgabe: der in den Aufgaben gewählte, sonst der laufende
 const vorgabeMonat = () => String(((new Date().getMonth() + (tab === 'aufgaben' ? aufMonat : 0)) % 12) + 1).padStart(2, '0');
 
+// Alphabetisch, „Sonstiges“ am Ende
+const artVergleich = (a, b) => ((a.wert === 'sonstiges') - (b.wert === 'sonstiges')) || a.label.localeCompare(b.label, 'de');
+
 function artFeld(wert, ohne) {
   const ids = [...Object.keys(TAETIGKEITEN).filter((k) => k !== ohne || k === wert), ...new Set([...eigeneArten(store.daten), ...(wert.startsWith(EIGEN) ? [wert] : [])])];
-  return { name: 'taetigkeit', label: 'Art der Aufgabe', typ: 'knoepfe', wert, optionen: ids.map((k) => ({ wert: k, label: tl(k).label })), neu: 'Neue Art, z. B. Mulchen' };
+  const knoepfe = ids.map((k) => ({ wert: k, label: tl(k).label })).sort(artVergleich);
+  return { name: 'taetigkeit', label: 'Art der Aufgabe', typ: 'knoepfe', wert, optionen: knoepfe, neu: 'Neue Art, z. B. Mulchen' };
 }
 const kritischFeld = (wert) => ({ name: 'kritisch', label: 'Zeitkritisch', hilfe: 'muss in diesem Zeitraum erledigt werden', typ: 'checkbox', wert });
 const zeitFelder = (von, bis) => [
@@ -1111,7 +1141,8 @@ function wahlErgaenzen(feld) {
   if (!knopf) {
     knopf = Object.assign(document.createElement('button'), { type: 'button', textContent: name });
     Object.assign(knopf.dataset, { action: 'wahl', wert });
-    plus.before(knopf);
+    const dahinter = [...feld.querySelectorAll('[data-action="wahl"]')].find((b) => artVergleich({ wert, label: name }, { wert: b.dataset.wert, label: b.textContent }) < 0);
+    (dahinter || plus).before(knopf);
   }
   eingabe.value = '';
   feld.querySelector('.wahl-neu').hidden = true;
@@ -1157,7 +1188,6 @@ function zeigePflegeForm(id, aufgabenKey = '', vorlage = null, index = 0) {
         store.daten.pflege.push(ziel);
         if (w.wichtig) store.wichtig[[ziel.id, ziel.taetigkeit, neu.von].join('|')] = true;
       }
-      if (!w.kritisch) optionalOffen = true;   // sonst wäre die neue Aufgabe gleich zugeklappt
       return null;
     },
   });
@@ -1165,7 +1195,7 @@ function zeigePflegeForm(id, aufgabenKey = '', vorlage = null, index = 0) {
 
 // ---------- Zeitfenster-Editor für eine Pflanzenart ----------
 
-const ART_NAMEN = { pflicht: 'Zeitkritisch', pflege: 'Ohne Zeitdruck', info: 'Anzeige' };
+const ART_NAMEN = { pflicht: 'Zeitkritisch', info: 'Anzeige' };
 
 function zeigeArtEditor(artId) {
   const art = artVon(artId);
@@ -1173,7 +1203,7 @@ function zeigeArtEditor(artId) {
   artEditId = artId;
   aktivesForm = null;
   const zeilen = art.zeitfenster.map((w, i) => ({ w, i })).sort((a, b) => parseSlot(a.w.von) - parseSlot(b.w.von))
-    .map(({ w, i }) => `<li class="fensterzeile"><div class="text"><strong>${esc(tl(w.taetigkeit).label)} <span class="chip">${ART_NAMEN[w.art] || w.art}</span></strong>
+    .map(({ w, i }) => `<li class="fensterzeile"><div class="text"><strong>${esc(tl(w.taetigkeit).label)}${ART_NAMEN[w.art] ? ` <span class="chip">${ART_NAMEN[w.art]}</span>` : ''}</strong>
       <span class="meta">${esc(fensterLabel(w))}</span>${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</div>
       <div class="aktionen"><button class="textknopf" data-action="art-fenster-edit" data-i="${i}">Bearbeiten</button>
       <button class="textknopf warn" data-action="art-fenster-loeschen" data-i="${i}">Löschen</button></div></li>`).join('');
@@ -1283,6 +1313,7 @@ function fotoViewerSchliessen() {
     }
   }
   viewer = null;
+  if (saatOffen) { zeigeSamen(saatOffen, true); return; }
   schliesseSheet();
   render();
 }
@@ -1499,7 +1530,6 @@ async function aktion(el) {
     case 'wichtig':
       if (store.wichtig[d.wk]) delete store.wichtig[d.wk]; else store.wichtig[d.wk] = true;
       speichern(); render(); break;
-    case 'opt-toggle': optionalOffen = !optionalOffen; render(); break;
     case 'aufg-edit':
       if (d.quelle === 'pflege') zeigePflegeForm(d.id, d.key, null, Number(d.i));
       else zeigeFensterForm(d.art, Number(d.i), true, d.id, d.key);
@@ -1624,7 +1654,16 @@ async function aktion(el) {
         speichern(); zeigeArtEditor(artEditId);
       }
       break;
-    case 'art-fertig': artKopfSpeichern(); schliesseSheet(); render(); break;
+    case 'art-fertig':
+      artKopfSpeichern();
+      if (saatOffen) { render(); zeigeSamen(saatOffen); } else { schliesseSheet(); render(); }
+      break;
+    case 'saat-auf': zeigeSamen(d.id); break;
+    case 'saat-filter': saatFilter = d.k; render(); break;
+    case 'saat-fotos': {
+      const fotos = $sheet.querySelector('.saat-fotos');
+      fotos.hidden = !fotos.hidden; el.setAttribute('aria-expanded', !fotos.hidden); break;
+    }
     case 'export': await exportieren(); break;
     case 'import-waehlen': document.querySelector('[data-feld="import-datei"]')?.click(); break;
     case 'reset': await zuruecksetzen(); break;
@@ -1650,7 +1689,7 @@ $sheet.addEventListener('submit', (e) => {
   if (ergebnis === 'offen') return;
   if (ergebnis && ergebnis.fehler) {
     const f = $sheet.querySelector('.fehler');
-    if (f) { f.textContent = ergebnis.fehler; f.hidden = false; }
+    if (f) { f.textContent = ergebnis.fehler; f.hidden = false; f.scrollIntoView({ block: 'center' }); }
     return;
   }
   speichern();
@@ -1691,7 +1730,7 @@ $sheet.addEventListener('change', async (e) => {
 // Suche und Filter tauschen nur die Kacheln aus, damit Tastatur und Leisten stehen bleiben
 function wikiFilterAnwenden() {
   document.querySelectorAll('[data-action="wiki-filter"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === wiki.filter));
-  document.getElementById('wiki-gitter').innerHTML = kacheln();
+  document.getElementById('wiki-gitter').innerHTML = wiki.seite === 'bluehen' ? viewBluehen() : kacheln();
 }
 $view.addEventListener('input', (e) => {
   if (e.target.dataset.feld !== 'wiki-suche') return;

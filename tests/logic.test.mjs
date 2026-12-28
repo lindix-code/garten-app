@@ -333,3 +333,13 @@ test('Eigene Arten, Zeitfenster einzeln und Fotolage', async () => {
   assert.deepEqual(b.verschoben(b.MITTIG, -50, 30, 800, 400, 200), { x: 75, y: 50, z: 1 });
   assert.equal(b.verschoben(b.MITTIG, -900, 0, 800, 400, 200).x, 100);
 });
+
+test('Haltbarkeit einheitlich als Monat und Jahr', async () => {
+  const { haltbarText, haltbarOk } = await import('../js/logic.js');
+  const faelle = { '2028': '12/2028', '12/29': '12/2029', '1/2028': '01/2028', '31.12.2027': '12/2027', 'Dez. 2029': '12/2029', 'Ende 2027': '12/2027', 'März 2030': '03/2030', 'bis 06.2028': '06/2028', '2029-05': '05/2029', '01/2028': '01/2028' };
+  for (const [ein, aus] of Object.entries(faelle)) assert.equal(haltbarText(ein), aus, ein);
+  assert.equal(haltbarText('  '), null);
+  assert.equal(haltbarText(null), null);
+  assert.equal(haltbarText('unklar'), 'unklar');
+  assert.ok(haltbarOk(null) && haltbarOk('12/2029') && !haltbarOk('unklar') && !haltbarOk('13/2029'));
+});

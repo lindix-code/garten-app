@@ -251,18 +251,9 @@ html, body { overscroll-behavior: none; }
 .leer-karte b { display: block; color: var(--gruen); font-size: 1.05rem; margin-bottom: 2px; }
 .aufg-fuss { display: flex; justify-content: space-between; align-items: center; margin: 2px 2px 12px; font-size: 0.88rem; color: var(--leise); }
 .aufg-fuss button { background: none; border: 0; color: var(--gruen); font-weight: 600; min-height: 40px; padding: 0 4px; }
-.opt { background: var(--karte); border: 1px solid var(--linie); border-radius: 16px; margin-bottom: 12px; overflow: hidden; }
-.opt > button { width: 100%; text-align: left; padding: 10px 14px; display: flex; justify-content: space-between; background: none; border: 0; font-weight: 500; min-height: 44px; }
-.opt .inh { display: none; border-top: 1px solid var(--linie); }
-.opt.offen .inh { display: block; }
-.opt .inh .zeile:first-child { border-top: 0; }
 .neu-aufgabe { width: 100%; background: none; color: var(--gruen); border: 1px solid var(--gruen); }
 
-.zeile.wichtig { background: var(--gruen-hell); }
-.wichtig-gruppe { border-color: var(--gruen); }
-.wichtig-gruppe h3 { color: var(--gruen); }
 .stern svg { stroke-width: 1.6; }
-.stern[aria-pressed="true"] { color: var(--terra); }
 .stern[aria-pressed="true"] svg { fill: currentColor; }
 
 /* Aufgaben: Kopfzeile und Monatsleiste bleiben stehen */
@@ -294,25 +285,20 @@ header { padding: calc(env(safe-area-inset-top) + 20px) 20px 16px; border-bottom
 .profil[aria-current="page"] svg { stroke: #fff; }
 
 /* Karten: kein Rahmen, große Rundung */
-details.karte, details.erledigt-box, .eintrag, .gruppe, .opt, .fensterzeile, .leer, .leer-karte, .hinweis-box {
+details.karte, details.erledigt-box, .eintrag, .gruppe, .fensterzeile, .leer, .leer-karte, .hinweis-box {
   border: 0; border-radius: 26px; background: var(--karte);
 }
 .leer, .leer-karte { padding: 22px 20px; }
-.gruppe, .opt, .eintrag, details.karte { margin-bottom: 14px; }
+.gruppe, .eintrag, details.karte { margin-bottom: 14px; }
 .gruppe h3 { padding: 16px 20px 6px; font-size: 0.78rem; }
 .zeile { padding: 12px 10px 12px 20px; border-top: 1px solid var(--linie); }
 .gruppe h3 + .zeile { border-top: 0; }
-.opt > button { padding: 14px 20px; min-height: 52px; }
-.opt .inh { border-top: 1px solid var(--linie); }
 details summary { padding: 16px 44px 16px 10px; }
 details summary::after { right: 22px; }
 .karten-inhalt { padding: 0 20px 16px; border-top: 1px solid var(--linie); }
 .monat-inhalt { border-top: 1px solid var(--linie); }
 .eintrag .txt { padding: 16px 20px; }
 .eintrag-titel { font-size: 1.25rem; }
-.wichtig-gruppe { background: var(--karte); box-shadow: inset 0 0 0 2px var(--text); }
-.wichtig-gruppe h3 { color: var(--text); }
-.zeile.wichtig { background: var(--knopf); }
 .fensterzeile { padding: 14px 18px; }
 
 /* Chips */
@@ -382,9 +368,7 @@ body.fix-kopf .aufg-fix { margin: 0 -18px 8px; padding: 0 18px; }
 /* Akzentfarben: Palette "Salbei" */
 .c0 { background: var(--lachs); } .c1 { background: var(--sand); } .c2 { background: var(--mauve); }
 .c3 { background: var(--blau); } .c4 { background: var(--khaki); } .c5 { background: var(--salbei); }
-.hinweis-box, .zeile.wichtig { background: var(--salbei-hell); }
-.wichtig-gruppe { border-color: var(--salbei); }
-.stern[aria-pressed="true"] { color: var(--lachs); }
+.hinweis-box { background: var(--salbei-hell); }
 .spur .heute { background: var(--lachs); }
 #tabs button[aria-current="page"] { background: rgba(166,195,167,.38); }
 .haken[aria-pressed="true"] { background: var(--salbei); border-color: var(--salbei); }
@@ -453,21 +437,18 @@ img[data-foto]:not([src]) { color: transparent; }
 
 /* ===== Mein Garten als Wiki ===== */
 :root { --ruhig: #6f6a65; }
-@media (prefers-color-scheme: dark) { :root { --ruhig: #aaa39c; } .held img, .kachel img, .jetzt-karte img, .anl-gross img, .anl-klein img, .schichten img { filter: brightness(0.93); } }
-#view button.kachel, .jetzt-karte, .anl-gross, .anl-klein, .notiz { border: 0; padding: 0; background: none; color: var(--text); text-align: left; font: inherit; width: 100%; }
+@media (prefers-color-scheme: dark) { :root { --ruhig: #aaa39c; } .held img, .kachel img, .anl-gross img, .anl-klein img, .schichten img { filter: brightness(0.93); } }
+#view button.kachel, .anl-gross, .anl-klein, .notiz { border: 0; padding: 0; background: none; color: var(--text); text-align: left; font: inherit; width: 100%; }
 .wiki-segment { display: grid; grid-template-columns: 1fr 1fr; background: var(--karte); border-radius: 999px; padding: 5px; margin-bottom: 14px; }
 .wiki-segment button, .filter button { border: 0; min-height: 44px; border-radius: 999px; background: none; font-weight: 500; }
 .wiki-segment button[aria-pressed="true"], .filter button[aria-pressed="true"] { background: var(--salbei); color: #2a2826; }
 .wiki-suche { border-radius: 999px; -webkit-appearance: none; appearance: none; }
 .wiki-lauf { display: flex; gap: 10px; overflow-x: auto; margin: 14px -18px 0; padding: 0 18px; scrollbar-width: none; }
 .wiki-lauf::-webkit-scrollbar { display: none; }
-#view .jetzt-karte { flex: 0 0 min(268px, 78vw); width: auto; display: flex; align-items: center; gap: 12px; background: var(--karte); border-radius: 22px; padding: 10px; }
-#view .jetzt-karte.an { background: var(--salbei-hell); }
-.jetzt-karte img { width: 62px; height: 62px; border-radius: 15px; flex: none; }
-.jetzt-karte span, .anl-klein span, .anl-gross span { display: grid; min-width: 0; }
-.jetzt-karte small, .anl-klein small, .notiz small, .schichten small { font-size: 0.86rem; color: var(--ruhig); }
-.jetzt-karte b, .anl-klein b { font: 700 1.1rem/1.2 var(--serif); }
-.jetzt-karte em, .anl-klein em, .anl-gross em, .schichten em { font-style: normal; font-size: 0.93rem; line-height: 1.35; color: var(--ruhig); }
+.anl-klein span, .anl-gross span { display: grid; min-width: 0; }
+.anl-klein small, .notiz small, .schichten small { font-size: 0.86rem; color: var(--ruhig); }
+.anl-klein b { font: 700 1.1rem/1.2 var(--serif); }
+.anl-klein em, .anl-gross em, .schichten em { font-style: normal; font-size: 0.93rem; line-height: 1.35; color: var(--ruhig); }
 .wiki-lauf.filter { gap: 6px; margin: 16px -18px 14px; }
 .filter button { flex: none; padding: 0 16px; background: var(--karte); font-size: 0.94rem; }
 .kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
@@ -572,7 +553,6 @@ body.wiki-offen main { padding-top: 0; }
 .sheet-inhalt .scan-text summary { padding: 12px 30px 12px 4px; font-weight: 600; }
 .scan-text .feld { display: block; margin-bottom: 10px; }
 .scan-text .knopf { width: 100%; }
-details .saat-bild { width: 52px; height: 52px; border-radius: 14px; margin-left: 8px; flex: none; }
 
 /* Hinweis auf eine neue Version, über der Navigation */
 #update { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); z-index: 12; width: calc(100% - 32px); max-width: 608px; display: flex; align-items: center; gap: 8px; background: var(--salbei-hell); border-radius: 26px; padding: 12px 10px 12px 20px; box-shadow: 0 10px 34px rgba(42, 40, 38, 0.18); }
@@ -638,8 +618,8 @@ details .saat-bild { width: 52px; height: 52px; border-radius: 14px; margin-left
 /* ===== Version 0.17: Knöpfe statt Auswahlliste, Fotos im Quadrat, Symbole ===== */
 /* Zwei Finger vergrößern nur Fotos, nicht die ganze Seite */
 html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; }
-.wahl-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
-.wahl-knoepfe button { min-height: 42px; padding: 0 15px; border: 0; border-radius: 999px; background: var(--karte); color: var(--text); font-size: 0.95rem; }
+.wahl-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.wahl-knoepfe button { min-height: 32px; padding: 0 11px; border: 0; border-radius: 999px; background: var(--karte); color: var(--text); font-size: 0.84rem; }
 .wahl-knoepfe button[aria-pressed="true"] { background: var(--salbei); color: #2a2826; font-weight: 600; }
 .wahl-knoepfe .wahl-plus { background: none; box-shadow: inset 0 0 0 1.5px var(--knopf); }
 .wahl-neu { display: flex; gap: 8px; margin-top: 10px; }
@@ -668,3 +648,34 @@ html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size
 .steckbrief dt { display: flex; align-items: center; gap: 8px; }
 .symbole { display: flex; gap: 4px; }
 .symbole svg { width: 26px; height: 26px; flex: none; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ===== Version 0.18: ruhigere Hervorhebung, Formularkopf, Saatbeutel als Liste mit Pop-up ===== */
+:root { --stern: #56785a; }
+@media (prefers-color-scheme: dark) { :root { --stern: #a6c3a7; } }
+.wichtig-gruppe { background: var(--salbei-hell); border: 0; }
+.wichtig-gruppe h3 { color: var(--stern); }
+.stern[aria-pressed="true"] { color: var(--stern); }
+.wichtig-gruppe .zeile small, .wichtig-gruppe .stift:not(.stern) { color: var(--ruhig); }
+.form-kopf { position: sticky; top: -26px; z-index: 2; display: flex; align-items: center; gap: 10px; margin: -26px -20px 8px; padding: 20px 20px 12px; background: var(--bg); }
+.form-kopf h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.sheet-inhalt:has(.form-kopf) { scroll-padding-top: 88px; }
+.saat-kopf img { width: 56px; height: 56px; border-radius: 15px; flex: none; }
+.saat-kopf > div { flex: 1; min-width: 0; }
+.saat-kopf p { margin: 0; }
+.wiki-suche { margin-bottom: 12px; }
+.saat-knoepfe { margin-bottom: 0; }
+.saat-liste { display: grid; gap: 10px; }
+#view .saat-zeile { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px; border: 0; border-radius: 22px; background: var(--karte); color: var(--text); font: inherit; text-align: left; }
+.saat-zeile img { width: 64px; height: 64px; border-radius: 16px; flex: none; }
+.saat-zeile > span { display: grid; gap: 1px; min-width: 0; }
+.saat-zeile b { font: 700 1.1rem/1.2 var(--serif); overflow-wrap: anywhere; }
+.saat-zeile em { font-style: normal; font-size: 0.93rem; }
+.saat-zeile small { font-size: 0.86rem; color: var(--ruhig); }
+.saat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 0.86rem; }
+.saat-fotos[hidden] { display: none; }
+.saat-fotoknopf { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 0; }
+.saat-fotoknopf svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.zeile small .kritisch { display: block; color: var(--text); font-weight: 600; }
+.saat-aktionen { grid-template-columns: 1fr 1fr; }
+.saat-aktionen .salbei { grid-column: 1 / -1; }
+@media (prefers-color-scheme: dark) { .saat-zeile img, .saat-kopf img { filter: brightness(0.93); } }
