@@ -672,10 +672,18 @@ html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size
 .saat-zeile em { font-style: normal; font-size: 0.93rem; }
 .saat-zeile small { font-size: 0.86rem; color: var(--ruhig); }
 .saat-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; font-size: 0.86rem; }
-.saat-fotos[hidden] { display: none; }
+.saat-packung[hidden] { display: none; }
 .saat-fotoknopf { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 0; }
 .saat-fotoknopf svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .zeile small .kritisch { display: block; color: var(--text); font-weight: 600; }
-.saat-aktionen { grid-template-columns: 1fr 1fr; }
-.saat-aktionen .salbei { grid-column: 1 / -1; }
 @media (prefers-color-scheme: dark) { .saat-zeile img, .saat-kopf img { filter: brightness(0.93); } }
+
+/* ===== Version 0.18.1 ===== */
+/* Die Monatsleiste beginnt direkt am Kopf. So steht sie von Anfang an dort, wo sie beim Scrollen bleibt, und rutscht nicht. */
+body.fix-kopf .aufg-fix { margin-top: -14px; padding-top: 14px; }
+.monatschips { overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; }
+.saat-kopf .rund { margin: 0; }
+.saat-kopf .rund svg { stroke-width: 1.8; }
+.saat-packung .textknopf { padding: 6px 0; }
+.saat-scan { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.scan-zeiten + .fl { margin-top: 16px; }

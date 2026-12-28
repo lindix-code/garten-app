@@ -6,6 +6,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 // Feld: { name, label, typ: 'text' | 'zahl' | 'textarea' | 'select' | 'checkbox', wert, optionen, platzhalter, nur: { feld, wert } }
 export function feldHtml(f) {
   const nur = f.nur ? ` data-nur-feld="${esc(f.nur.feld)}" data-nur-wert="${esc(f.nur.wert)}"` : '';
+  if (f.typ === 'html') return f.html;
   let eingabe;
   if (f.typ === 'select') {
     eingabe = `<select name="${esc(f.name)}" data-vorher="${esc(f.wert)}">${f.optionen.map((o) => `<option value="${esc(o.wert)}"${String(o.wert) === String(f.wert ?? '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;

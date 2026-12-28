@@ -106,3 +106,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Aufgaben: eine Liste je Monat ohne Trennung nach Zeitdruck, Zeitkritisches ist unter dem Zeitraum vermerkt. Arten kompakt und alphabetisch, Hervorhebung in Salbei. Formulare haben oben Speichern und Schließen.
 - Mein Garten: Suche über dem Umschalter (gilt auch im Blühkalender), Leiste mit anstehenden Pflanzen entfernt.
 - Saatbeutel: Liste mit Filter Blumen und Nutzpflanzen, Angaben als Pop-up, Packungsfotos ausgeblendet. Haltbarkeit immer als MM/JJJJ (`haltbarText`), vorhandene Einträge werden umgeschrieben.
+
+## Version 0.18.1
+- Saatbeutel: Stift neben dem X, Zeiten direkt im Formular des Samens, „Neu scannen“ bei den Packungsfotos.
+- Aufgaben: Kopf und Monatsleiste stehen beim Scrollen fest.
