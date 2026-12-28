@@ -13,7 +13,7 @@ import { liesTuete } from './tuete.js';
 import { ortUrl, wetterUrl, orteLesen, wetterLesen, kommendes, tagName, frostnaechte, frostText, frostTipps, wetterWort, wetterBild, grad, runden } from './wetter.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.16.0';
+const APP_VERSION = '0.16.1';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -285,7 +285,7 @@ function zeigeWetter() {
 function zeigeOrtForm(meldung = '', suche = '') {
   aktivesForm = { onSave: (w) => { ortSuchen(w.ort.trim()); return 'offen'; } };
   oeffnen(`${wetterKopf('Ort für das Wetter', store.profil.ort ? `Bisher: ${esc(store.profil.ort.name)}` : '')}
-    <form id="bogen" novalidate><label class="fl"><span>Stadtteil, Ort oder Postleitzahl</span><input type="text" name="ort" value="${esc(suche)}" maxlength="60" autocomplete="off" enterkeyhint="search"></label>
+    <form id="bogen" novalidate><label class="fl"><span>Stadtteil oder Ort</span><input type="text" name="ort" value="${esc(suche)}" maxlength="60" autocomplete="off" enterkeyhint="search"></label>
       <p class="fehler"${meldung ? '' : ' hidden'}>${esc(meldung)}</p>
       <div class="bogen-knoepfe"><button class="knopf salbei" type="submit">Suchen</button>
         <button class="knopf leise" type="button" data-action="wetter-hier">Meinen Standort verwenden</button></div></form>
@@ -300,7 +300,7 @@ async function ortSuchen(name) {
   let meldung = '';
   try {
     orte = orteLesen(await holen(ortUrl(name)));
-    if (!orte.length) meldung = 'Dazu wurde nichts gefunden. Versuch es mit dem Namen der Stadt.';
+    if (!orte.length) meldung = /\d/.test(name) ? 'Die Suche kennt nicht jede Postleitzahl. Bitte gib den Namen vom Stadtteil oder Ort ein.' : 'Dazu wurde nichts gefunden. Versuch es mit dem Namen der Stadt.';
   } catch (e) { orte = []; meldung = 'Die Suche hat nicht geklappt. Bist du mit dem Internet verbunden?'; }
   if (knopf.isConnected) zeigeOrtForm(meldung, name);   // sonst wurde der Bogen inzwischen geschlossen
 }

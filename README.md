@@ -93,6 +93,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - Mehr Schreibweisen für Haltbarkeit, Standort, Innen- und Freilandaussaat. Der Saatbeutel nennt sie auch so und zeigt die Zeiten als Diagramm.
 - Ringelblume „Pink Surprise“ wird einmalig aus `js/nachtraege.js` übernommen.
 
-## Version 0.16.0
+## Version 0.16.0 und 0.16.1
 - Wetter: Zeile über dem Kalender, Bogen mit Stunden, sieben Tagen und Frostwarnung samt Hinweisen für die eigenen Pflanzen. Auswertung in `js/wetter.js`.
 - Daten von Open-Meteo.com (CC BY 4.0, ohne Schlüssel, nur für nicht kommerzielle Nutzung). Verschickt werden nur Suchwort und gerundete Koordinaten. Der Ort liegt auf dem Gerät und steht nicht im Code.

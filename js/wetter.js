@@ -20,7 +20,7 @@ export const wetterUrl = (ort) => `https://api.open-meteo.com/v1/forecast?${new 
 // Treffer der Ortssuche: { name, zusatz, lat, lon }
 export const orteLesen = (json) => (json.results || []).map((r) => ({
   name: r.name, lat: runden(r.latitude), lon: runden(r.longitude),
-  zusatz: [...new Set([r.admin4, r.admin3, r.admin1])].filter((x) => x && x !== r.name).join(', '),
+  zusatz: [...new Set([r.admin4 || r.admin3, r.admin1])].filter((x) => x && x !== r.name).join(', '),
 }));
 
 // Antwort des Wetterdienstes in das, was die App anzeigt und offline behält
