@@ -144,6 +144,17 @@ export const PFLANZEN = {
     ],
     quelle: 'Sperli, Samentütchen',
   },
+  ringelblume: {
+    bild: 'ringelblume', latein: 'Calendula officinalis',
+    steckbrief: [['Standort', 'Volle Sonne, auch Halbschatten'], ['Boden', 'Auch trocken und nährstoffarm'], ['Höhe', '45 bis 60 cm'], ['Lebensdauer', 'Einjährig']],
+    wissen: [
+      ['Blütenfarbe', '„Pink Surprise“ blüht in zartem Orange mit einem Hauch von Rosa.'],
+      ['Essbare Blüten', 'Die Blüten passen zum Beispiel in den Salat.'],
+      ['Verwendung', 'Sie eignet sich fürs Beet, für Töpfe und zum Schnitt.'],
+      ['Samen aufbewahren', 'Kühl, frostfrei, ohne Sonne und in einem luftdichten Behälter.'],
+    ],
+    quelle: 'Thompson & Morgan, Samentütchen',
+  },
   zierkirsche: {
     bild: 'zierkirsche', latein: 'Prunus',
     steckbrief: [['Standort', 'Sonnig'], ['Gießen', 'Bei Trockenheit, keine Staunässe'], ['Boden', 'Tiefgründig, humos, durchlässig'], ['Düngen', 'Einmal im Frühjahr']],

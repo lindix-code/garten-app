@@ -235,10 +235,60 @@ test('Nachträge werden genau einmal übernommen', async () => {
   const store = { daten: structuredClone(daten) };
   const vorher = store.daten.saatgut.length;
   nachtragen(store);
-  assert.equal(store.daten.saatgut.length, vorher + 2);
+  assert.equal(store.daten.saatgut.length, vorher + 3);
   for (const s of store.daten.saatgut) assert.ok(store.daten.pflanzenarten.some((a) => a.id === s.art));
   store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== 'sg-riesenmohn');
   nachtragen(store);
-  assert.equal(store.daten.saatgut.length, vorher + 1);
+  assert.equal(store.daten.saatgut.length, vorher + 2);
   assert.equal(store.nachtraege.length, NACHTRAEGE.length);
+});
+
+test('Samentütchen: verschiedene Schreibweisen', async () => {
+  const { liesTuete } = await import('../js/tuete.js');
+  const zeiten = (t) => Object.fromEntries(Object.entries(liesTuete(t).zeiten).map(([k, v]) => [k, `${v.von} ${v.bis}`]));
+  const beides = { vorziehen: '03-A 04-E', aussaeen: '05-A 06-E' };
+  assert.deepEqual(zeiten('Innenaussaat: März-April\nFreilandaussaat: Mai-Juni'), beides);
+  assert.deepEqual(zeiten('Aussaat Haus März-April\nAussaat Freiland Mai-Juni'), beides);
+  assert.deepEqual(zeiten('Aussaat innen: III-IV\nAussaat außen: V-VI'), beides);
+  assert.deepEqual(zeiten('Vorkultur 3-4\nAussaat 5-6'), beides);
+  const haltbar = { 'Keimfähig bis Ende 2027': '2027', 'MHD 12/27': '12/2027', 'Mind. haltbar bis: 31.12.2027': '12/2027', 'Verwendbar bis\n06/2028': '06/2028', 'Haltbar bis Ende: Dez 27': '12/2027', 'Abgefüllt Saison 2024/2025, haltbar bis Jan.2028': '01/2028', 'lange haltbare Blüten, Höhe 100 cm': '' };
+  for (const [text, soll] of Object.entries(haltbar)) assert.equal(liesTuete(text).haltbar, soll, text);
+  assert.equal(liesTuete('Sonne bis Halbschatten').standort, 'sonnig bis halbschattig');
+  assert.equal(liesTuete('Volle Sonne').standort, 'sonnig');
+});
+
+test('Nachtrag ergänzt einen selbst gescannten Eintrag', async () => {
+  const { nachtragen } = await import('../js/nachtraege.js');
+  const store = { daten: structuredClone(daten) };
+  store.daten.pflanzenarten.push({ id: 'ringelblume', name: 'Ringelblume', typ: 'Blume', geprueft: false, zeitfenster: [] });
+  store.daten.saatgut.push({ id: 'sg-x', art: 'ringelblume', sorte: 'Pink Surprise', menge: null, haltbar_bis: null, abstand: '30 × 1 cm', tiefe: '2 cm', fotos: ['f1'], status: 'im_beutel' });
+  nachtragen(store);
+  const treffer = store.daten.saatgut.filter((s) => s.art === 'ringelblume');
+  assert.equal(treffer.length, 1);
+  assert.deepEqual([treffer[0].id, treffer[0].haltbar_bis, treffer[0].abstand, treffer[0].tiefe, treffer[0].fotos.length], ['sg-x', '12/2029', 'Reihen 30 cm, Pflanzen 23 cm', '2 cm', 1]);
+  assert.equal(store.daten.pflanzenarten.find((a) => a.id === 'ringelblume').zeitfenster.length, 4);
+});
+
+test('Samentütchen: Aussaathinweise, Abstände und zwei Zeiträume', async () => {
+  const { liesTuete } = await import('../js/tuete.js');
+  const r = liesTuete('RINGELBLUME PINK SURPRISE\n\nInnenaussaat: März bis April, August bis September\nFreilandaussaat: April bis Mai\nBlüte: Mai bis September\n\nHaltbar bis 12/2029\nInhalt: ca. 100 Korn\n\nAUSSAATHINWEISE: Ins Freiland im Frühjahr aussäen. In Reihen im Abstand von 30cm,\n1cm tief in Aussaaterde säen. Die Keimlinge bis auf einen Abstand von 23cm\nausdünnen. Die Pflanzen lieben sonnige oder habschattige Standorte.\nAuf unserer Internetseite: www.beispiel.com\nerhalten Sie Rezepte.');
+  assert.deepEqual(r.zeiten, { vorziehen: { von: '03-A', bis: '04-E', zweite: { von: '08-A', bis: '09-E' } }, aussaeen: { von: '04-A', bis: '05-E' }, bluete: { von: '05-A', bis: '09-E' } });
+  assert.deepEqual([r.abstand, r.tiefe, r.menge, r.haltbar, r.standort], ['Reihen 30 cm, Pflanzen 23 cm', '1 cm', 'ca. 100 Korn', '12/2029', 'sonnig bis halbschattig']);
+  assert.ok(r.hinweis.startsWith('Ins Freiland') && r.hinweis.endsWith('Standorte.'));
+});
+
+test('Monatsdiagramm: Balken nach Legende', async () => {
+  const { leseDiagramm, diagrammText } = await import('../js/diagramm.js');
+  const [width, height] = [800, 260];
+  const data = new Uint8ClampedArray(width * height * 4).fill(245);
+  const kasten = (x0, y0, x1, y1, f) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set(f, (y * width + x) * 4); };
+  // Kopfzeile: zwölf Zeichen, M breiter als J
+  [8, 10, 18, 14, 18, 8, 8, 14, 11, 15, 14, 13].forEach((b, i) => kasten(Math.round(80 + 55 * i - b / 2), 30, Math.round(80 + 55 * i + b / 2), 50, [40, 40, 40]));
+  const spalte = (m) => Math.round(52.5 + 55 * m);
+  kasten(spalte(2), 70, spalte(4), 88, [150, 170, 30]); kasten(spalte(7), 70, spalte(9), 88, [150, 170, 30]); kasten(spalte(4), 95, spalte(9), 113, [230, 120, 20]);
+  kasten(60, 150, 78, 168, [150, 170, 30]); kasten(400, 150, 418, 168, [230, 120, 20]);
+  const zeile = (text, x0) => ({ text, hoehe: 18, x0, x1: x0 + 150, y0: 150, y1: 168, worte: [{ text, bbox: { x0, x1: x0 + 150, y0: 150, y1: 168 } }] });
+  const liste = leseDiagramm({ data, width, height }, [zeile('Innenaussaat', 84), zeile('Blüte', 424)]);
+  assert.equal(diagrammText(liste), 'Innenaussaat: März bis April, August bis September\nBlüte: Mai bis September');
+  assert.deepEqual(leseDiagramm({ data: new Uint8ClampedArray(width * height * 4).fill(200), width, height }, [zeile('Blüte', 424)]), []);
 });

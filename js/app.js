@@ -12,7 +12,7 @@ import { nachtragen } from './nachtraege.js';
 import { liesTuete } from './tuete.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.14.0';
+const APP_VERSION = '0.15.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -408,21 +408,25 @@ const held = (bild) => `<div class="held"><img src="bilder/${bild}.svg" alt=""><
 const wissenHtml = (paare) => paare.map(([titel, text]) => `<div class="wiki-absatz"><h3>${esc(titel)}</h3><p>${esc(text)}</p></div>`).join('');
 const quelleHtml = (q) => (q ? `<p class="wiki-quelle">${q.includes(',') ? 'Quellen' : 'Quelle'}: ${esc(q)}</p>` : '');
 
-const JAHR_FARBE = { duengen: 'khaki', bluete: 'lachs', ernten: 'salbei', schneiden: 'blau', winterschutz: 'mauve', stecken: 'sand', teilen: 'sand' };
+const JAHR_FARBE = { vorziehen: 'khaki', aussaeen: 'schiefer', auspflanzen: 'blau', duengen: 'khaki', bluete: 'lachs', ernten: 'salbei', schneiden: 'blau', winterschutz: 'mauve', stecken: 'sand', teilen: 'sand' };
 
 // Balken je Tätigkeit über die zwölf Monate
-function pflegejahr(art) {
+function jahrBalken(zeitfenster, wort = (tat) => tl(tat).label) {
   const jeTat = new Map();
-  for (const w of [...art.zeitfenster].sort((a, b) => parseSlot(a.von) - parseSlot(b.von))) {
+  for (const w of [...zeitfenster].sort((a, b) => parseSlot(a.von) - parseSlot(b.von))) {
     jeTat.set(w.taetigkeit, [...(jeTat.get(w.taetigkeit) || []), w]);
   }
-  if (!jeTat.size) return '<p class="wiki-text">Noch keine Zeiten eingetragen.</p>';
   const marker = ((todaySlot(new Date()) + 0.5) / 36) * 100;
-  const zeilen = [...jeTat].map(([tat, fenster]) => `<div class="jahr-zeile"><span>${esc(tl(tat).label)}</span>
+  const zeilen = [...jeTat].map(([tat, fenster]) => `<div class="jahr-zeile"><span>${esc(wort(tat))}</span>
     <span class="spur" role="img" aria-label="${esc(fenster.map((w) => `${slotLang(w.von)} bis ${slotLang(w.bis)}`).join(', '))}"><span class="heute" style="left:${marker}%"></span>${fenster.flatMap(balken)
     .map(([v, b]) => `<span class="balken" style="left:${(v / 36) * 100}%;width:${((b - v + 1) / 36) * 100}%;background:var(--${JAHR_FARBE[tat] || 'schiefer'})"></span>`).join('')}</span></div>`).join('');
+  return `<div class="jahr-kopf"><span></span>${MON_KURZ.map((m) => `<span>${m.charAt(0)}</span>`).join('')}</div>${zeilen}`;
+}
+
+function pflegejahr(art) {
+  if (!art.zeitfenster.length) return '<p class="wiki-text">Noch keine Zeiten eingetragen.</p>';
   const hinweise = art.zeitfenster.filter((w) => w.hinweis);
-  return `<div class="jahr-kopf"><span></span>${MON_KURZ.map((m) => `<span>${m.charAt(0)}</span>`).join('')}</div>${zeilen}
+  return `${jahrBalken(art.zeitfenster)}
     ${hinweise.length ? `<ul class="jahr-hinweise">${hinweise.map((w) => `<li><b>${esc(tl(w.taetigkeit).label)}:</b> ${esc(w.hinweis)}</li>`).join('')}</ul>` : ''}`;
 }
 
@@ -514,17 +518,17 @@ function viewSaatbeutel() {
     if (!art) continue;
     const fenster = art.zeitfenster.filter((w) => w.art === 'pflicht' && SAAT.includes(w.taetigkeit));
     const aktiv = fenster.find((w) => isActive(w, slot));
-    const zeilen = art.zeitfenster.filter((w) => fenster.includes(w) || ['bluete', 'ernten'].includes(w.taetigkeit)).sort((a, b) => parseSlot(a.von) - parseSlot(b.von))
-      .map((w) => `<li><strong>${esc(tl(w.taetigkeit).label)}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
+    const zeiten = art.zeitfenster.filter((w) => fenster.includes(w) || ['bluete', 'ernten'].includes(w.taetigkeit)).sort((a, b) => parseSlot(a.von) - parseSlot(b.von));
+    const zeilen = zeiten.map((w) => `<li><strong>${esc(saatWort(w.taetigkeit))}</strong> · ${esc(fensterLabel(w))}${w.hinweis ? `<span class="hinweis">${esc(w.hinweis)}</span>` : ''}</li>`).join('');
     const angaben = [['Menge', sg.menge], ['Haltbar bis', sg.haltbar_bis], ['Standort', sg.standort], ['Abstand', sg.abstand], ['Saattiefe', sg.tiefe], ['Keimdauer', sg.keimdauer], ['Höhe', sg.hoehe]].filter(([, wert]) => wert);
     html += `<details class="karte"${saatOffen === sg.id ? ' open' : ''}>
       <summary><img class="saat-bild" src="bilder/${bildName(art.id)}.jpg" alt=""><span class="st"><span class="karten-titel">${esc(art.name)}${sg.sorte ? ' · ' + esc(sg.sorte) : ''}</span>
-      <span class="meta"><span class="chip">${esc(STATUS[sg.status] || sg.status)}</span>${aktiv ? ` <span class="chip gruen">${esc(tl(aktiv.taetigkeit).label)}: jetzt</span>` : ''}</span></span></summary>
+      <span class="meta"><span class="chip">${esc(STATUS[sg.status] || sg.status)}</span>${aktiv ? ` <span class="chip gruen">${esc(saatWort(aktiv.taetigkeit))}: jetzt</span>` : ''}</span></span></summary>
       <div class="karten-inhalt">
         ${sg.fotos && sg.fotos.length ? `<div class="saat-fotos">${sg.fotos.map((f) => `<img data-foto="${esc(f)}" data-action="foto-gross" data-id="${esc(f)}" alt="Foto vom Tütchen">`).join('')}</div>` : ''}
         ${angaben.length ? `<dl class="saat-angaben">${angaben.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-        ${sg.hinweis ? `<p>${esc(sg.hinweis)}</p>` : ''}
-        ${zeilen ? `<ul class="fenster">${zeilen}</ul>` : '<p class="leer">Noch keine Zeiten eingetragen.</p>'}
+        ${zeilen ? `<div class="saat-jahr">${jahrBalken(zeiten, saatWort)}</div><ul class="fenster">${zeilen}</ul>` : '<p class="leer">Noch keine Zeiten eingetragen.</p>'}
+        ${sg.hinweis ? `<h3 class="saat-titel">Aussaathinweise</h3><p class="saat-hinweis">${esc(sg.hinweis)}</p>` : ''}
         ${art.geprueft === false ? '<p class="meta">Richtwert, noch nicht mit der Packung abgeglichen.</p>' : ''}
         <div class="aktionen">
           <button class="textknopf" data-action="sg-edit" data-id="${esc(sg.id)}">Bearbeiten</button>
@@ -744,13 +748,15 @@ const SAAT_ANGABEN = [
   { name: 'tiefe', label: 'Saattiefe', platzhalter: 'z. B. 2 cm' },
   { name: 'keimdauer', label: 'Keimdauer', platzhalter: 'z. B. 8–14 Tage' },
   { name: 'hoehe', label: 'Höhe', platzhalter: 'z. B. 80 cm' },
-  { name: 'hinweis', label: 'Hinweise vom Tütchen', typ: 'textarea' },
+  { name: 'hinweis', label: 'Aussaathinweise', typ: 'textarea' },
 ];
 const saatAngaben = (w) => Object.fromEntries(SAAT_ANGABEN.map((a) => [a.name, w[a.name].trim() || null]));
 
 // ---------- Samentütchen scannen: Fotos, Texterkennung, Kontrolle ----------
 
 const SCAN_SEITEN = ['Vorderseite', 'Rückseite'];
+// Im Saatbeutel so benannt wie auf den Tütchen
+const saatWort = (tat) => ({ vorziehen: 'Innenaussaat', aussaeen: 'Freilandaussaat' }[tat] || tl(tat).label);
 const SCAN_ZEITEN = ['vorziehen', 'aussaeen', 'auspflanzen', 'bluete', 'ernten'];
 const scanKopf = (titel) => `<div class="ein-kopf"><h2>${titel}</h2><button class="rund" data-action="schliessen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 
@@ -818,7 +824,10 @@ function zeigeScanPruefen(a) {
   const alt = ziel || {};
   const gelesen = [a.sorte, a.menge, a.haltbar, a.abstand, a.tiefe, a.keimdauer, a.standort, a.hoehe, a.art].filter(Boolean).length + Object.keys(a.zeiten).length;
   const zeitOptionen = [{ wert: '', label: '–' }, ...SLOTS];
-  const wahl = (tat, ende) => `<select name="${ende}_${tat}" aria-label="${esc(tl(tat).label)} ${ende}">${zeitOptionen.map((o) => `<option value="${o.wert}"${o.wert === (a.zeiten[tat] ? a.zeiten[tat][ende] : '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+  // Manche Tütchen nennen zwei Zeiträume, zum Beispiel Aussaat im Frühjahr und im Spätsommer
+  const scanZeilen = SCAN_ZEITEN.flatMap((tat) => [[tat, '', a.zeiten[tat]], ...(a.zeiten[tat] && a.zeiten[tat].zweite ? [[tat, '2', a.zeiten[tat].zweite]] : [])]);
+  const zeileName = (tat, nr) => `${saatWort(tat)}${nr ? ', zweiter Zeitraum' : ''}`;
+  const wahl = ([tat, nr, zeit], ende) => `<select name="${ende}${nr}_${tat}" aria-label="${esc(zeileName(tat, nr))} ${ende}">${zeitOptionen.map((o) => `<option value="${o.wert}"${o.wert === (zeit ? zeit[ende] : '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   aktivesForm = { onSave: scanSpeichern };
   sheetUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
   oeffnen(`${scanKopf('Angaben prüfen')}
@@ -830,7 +839,7 @@ function zeigeScanPruefen(a) {
     ...SAAT_ANGABEN.map((f) => ({ ...f, wert: a[f.name] || alt[f.name] }))].map((f) => feldHtml({ typ: 'text', ...f })).join('')}
       <h3 class="scan-titel">Zeiten vom Tütchen</h3>
       <p class="meta">Ausgefüllte Zeiten gelten für alle Samen dieser Pflanze und erscheinen in deinen Aufgaben. Leere Zeilen ändern nichts.</p>
-      <div class="scan-zeiten">${SCAN_ZEITEN.map((tat) => `<div><span>${esc(tl(tat).label)}</span>${wahl(tat, 'von')}<em>bis</em>${wahl(tat, 'bis')}</div>`).join('')}</div>
+      <div class="scan-zeiten">${scanZeilen.map((z) => `<div><span>${esc(zeileName(z[0], z[1]))}</span>${wahl(z, 'von')}<em>bis</em>${wahl(z, 'bis')}</div>`).join('')}</div>
       <p class="fehler" hidden></p>
       <div class="bogen-knoepfe"><button class="knopf salbei" type="submit">${ziel ? 'Angaben übernehmen' : 'In den Saatbeutel'}</button>
         <button class="knopf leise" type="button" data-action="scan-fotos">Neue Fotos machen</button></div>
@@ -843,23 +852,26 @@ function zeigeScanPruefen(a) {
 function scanSpeichern(w) {
   const zeiten = [];
   for (const tat of SCAN_ZEITEN) {
-    const von = w[`von_${tat}`]; const bis = w[`bis_${tat}`];
-    if (!von !== !bis) return { fehler: `Bitte bei „${tl(tat).label}“ Anfang und Ende auswählen.` };
-    if (von) zeiten.push({ tat, von, bis });
+    const fenster = [];
+    for (const nr of ['', '2']) {
+      const von = w[`von${nr}_${tat}`]; const bis = w[`bis${nr}_${tat}`];
+      if (!von !== !bis) return { fehler: `Bitte bei „${saatWort(tat)}“ Anfang und Ende auswählen.` };
+      if (von) fenster.push({ von, bis });
+    }
+    if (fenster.length) zeiten.push({ tat, fenster });
   }
   const name = (w.neuName || '').trim().toLowerCase();
   const gleiche = w.art === '__neu' && store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === name);
   const r = gleiche ? { artId: gleiche.id } : artAufloesen(w);
   if (r.fehler) return r;
   const art = artVon(r.artId);
-  for (const { tat, von, bis } of zeiten) {
-    const alt = art.zeitfenster.find((f) => f.taetigkeit === tat);
-    if (alt) {
-      alt.von = von; alt.bis = bis;
-      art.zeitfenster = art.zeitfenster.filter((f) => f === alt || f.taetigkeit !== tat);
-    } else {
-      art.zeitfenster.push({ taetigkeit: tat, von, bis, art: tat === 'bluete' ? 'info' : 'pflicht' });
-    }
+  for (const { tat, fenster } of zeiten) {
+    // vorhandene Zeitfenster behalten ihre Hinweise, überzählige fallen weg
+    const alte = art.zeitfenster.filter((f) => f.taetigkeit === tat);
+    fenster.forEach((f, i) => {
+      if (alte[i]) Object.assign(alte[i], f); else art.zeitfenster.push({ taetigkeit: tat, ...f, art: tat === 'bluete' ? 'info' : 'pflicht' });
+    });
+    art.zeitfenster = art.zeitfenster.filter((f) => !alte.slice(fenster.length).includes(f));
   }
   if (zeiten.length) art.geprueft = true;
 

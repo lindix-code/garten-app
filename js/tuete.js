@@ -25,6 +25,9 @@ function monatNr(wort) {
   return MONATE_KURZ.indexOf(start);
 }
 const slot = (monat, teil) => `${String(monat + 1).padStart(2, '0')}-${teil}`;
+const MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+// „03-M“ wird „Mitte März“. Der Teil, der sich von selbst versteht (sonst), bleibt weg.
+export const slotText = (s, sonst) => `${s[3] === sonst ? '' : { A: 'Anfang ', M: 'Mitte ', E: 'Ende ' }[s[3]]}${MONATE_LANG[Number(s.slice(0, 2)) - 1]}`;
 const teilVon = (wort, sonst) => ({ anfang: 'A', mitte: 'M', ende: 'E' }[klein(wort || '')] || sonst);
 const tagTeil = (tag) => (tag <= 10 ? 'A' : tag <= 20 ? 'M' : 'E');
 
@@ -51,7 +54,7 @@ function zeitangaben(text) {
     const a = ROEMISCH.indexOf(klein(m[1])); const b = ROEMISCH.indexOf(klein(m[2]));
     if (a >= 0 && b >= 0) merke(m, slot(a, 'A'), slot(b, 'E'));
   }
-  for (const m of text.matchAll(/(?<=(?:aussaat|ernte|blüte|pflanzung|vorkultur|voranzucht)[^\n\d]{0,24}:\s*)(\d{1,2})\s*[-–—]\s*(\d{1,2})(?!\s*(?:cm|mm|m\b|tage|wochen|[°.,x×\d]))/giu)) {
+  for (const m of text.matchAll(/(?<=(?:aussaat|ernte|blüte|blütezeit|pflanzung|vorkultur|voranzucht)(?:[^\n\d.]{0,24}:)?\s*)(\d{1,2})\s*[-–—]\s*(\d{1,2})(?!\s*(?:cm|mm|m\b|tage|wochen|[°.,x×\d]))/giu)) {
     const a = Number(m[1]); const b = Number(m[2]);
     if (a >= 1 && a <= 12 && b >= 1 && b <= 12) merke(m, slot(a - 1, 'A'), slot(b - 1, 'E'));
   }
@@ -64,14 +67,14 @@ function zeitangaben(text) {
   return funde.sort((a, b) => a.index - b.index);
 }
 
-const DRINNEN = /vorkultur|voranzucht|vorzieh|vorgezogen|anzucht|unter\s+glas|im\s+haus|warmhaus|gewächshaus|frühbeet|fensterbank|in\s+töpfe|zimmer/i;
+const DRINNEN = /innenaussaat|aussaat[\s:,(]+(?:im\s+)?(?:haus|innen|drinnen)(?!\p{L})|(?<!\p{L})(?:drinnen|innen|indoor)(?!\p{L})|vorkultur|voranzucht|vorzieh|vorgezogen|anzucht|unter\s+glas|im\s+haus|warmhaus|gewächshaus|frühbeet|fensterbank|in\s+töpfe|zimmer/iu;
 const AUSPFLANZEN = /auspflanz|ausgepflanzt|pflanzzeit|pflanzung|verpflanz|umpflanz|pflanzen\s+ins\s+freie|ins\s+freie\s+pflanzen|setzen/i;
-const AUSSAAT = /aussaat|direktsaat|saatzeit|aussäen|säen|freiland|ins\s+freie/i;
+const AUSSAAT = /freilandaussaat|aussaat|direktsaat|saatzeit|aussäen|säen|freiland|(?:ins|im)\s+freien?|(?<!\p{L})(?:draußen|außen|outdoor)(?!\p{L})/iu;
 const ERNTE = /ernte/i;
 const BLUETE = /blüte(?!n?mischung)|blütezeit|blüht/i;
-const STICHWORT = new RegExp([DRINNEN, AUSPFLANZEN, AUSSAAT, ERNTE, BLUETE].map((r) => r.source).join('|'), 'gi');
+const STICHWORT = new RegExp([DRINNEN, AUSPFLANZEN, AUSSAAT, ERNTE, BLUETE].map((r) => r.source).join('|'), 'giu');
 
-function taetigkeitAus(stueck) {
+export function taetigkeitAus(stueck) {
   const worte = [...stueck.matchAll(STICHWORT)];
   if (!worte.length) return null;
   const letztes = worte[worte.length - 1][0];
@@ -82,7 +85,7 @@ function taetigkeitAus(stueck) {
   if (AUSPFLANZEN.test(letztes) || (/freiland|ins\s+freie/i.test(letztes) && AUSPFLANZEN.test(vorletztes))) return 'auspflanzen';
   if (DRINNEN.test(letztes)) return 'vorziehen';
   // „Aussaat im Haus“ gegen „Aussaat ins Freiland“
-  return DRINNEN.test(stueck.slice(worte.length > 1 ? worte[worte.length - 2].index : 0)) && !/freiland|ins\s+freie|direktsaat/i.test(letztes) ? 'vorziehen' : 'aussaeen';
+  return DRINNEN.test(stueck.slice(worte.length > 1 ? worte[worte.length - 2].index : 0)) && !/freiland|ins\s+freie|direktsaat|draußen|außen|outdoor/i.test(letztes) ? 'vorziehen' : 'aussaeen';
 }
 
 // Satz, in dem die Zeitangabe steht: ein längerer Satz davor zählt nicht mehr
@@ -91,6 +94,7 @@ const satzdavor = (s) => {
   return ende && ende.index > 25 ? s.slice(ende.index + 1) : s;
 };
 
+// Ein zweiter Zeitraum derselben Tätigkeit („März bis April und August bis September“) steht in ergebnis[tat].zweite.
 // Zeiten eines Absatzes. typ hilft bei Tabellen, in denen Blüte oder Ernte nur als Symbol steht.
 function zeiten(text, ergebnis = {}, typ = '') {
   const funde = zeitangaben(text);
@@ -101,6 +105,10 @@ function zeiten(text, ergebnis = {}, typ = '') {
     const davor = satzdavor(text.slice(Math.max(start, f.index - 90), f.index));
     const danach = text.slice(f.ende, Math.min(i + 1 < funde.length ? funde[i + 1].index : text.length, f.ende + 45)).split(/[.;\n]/)[0];
     let tat = taetigkeitAus(davor);
+    if (i && f.spanne && ergebnis[zuletzt] && !ergebnis[zuletzt].zweite && f.von > ergebnis[zuletzt].bis && /^\s*(?:,|und|sowie|oder|\+)\s*(?:von\s+)?$/i.test(text.slice(funde[i - 1].ende, f.index))) {
+      ergebnis[zuletzt].zweite = { von: f.von, bis: f.bis };
+      return;
+    }
     // Ortsangabe hinter der Zeit: „Aussaat März bis April im Haus“, „ab Mai ins Freiland“
     if (tat === 'aussaeen' || !tat) {
       const drinnen = danach.match(/^[\s,(]*(?:[\p{L}]+\s+){0,2}?(?:unter\s+glas|im\s+haus|im\s+gewächshaus|frühbeet|auf\s+der\s+fensterbank|in\s+töpfe|vorziehen|vorkultur)/iu);
@@ -164,14 +172,14 @@ function findeArt(text, eigene) {
   }
   if (bester.id) return bester;
   // „Roter Sonnenhut“, „Türkischer Riesenmohn“: Beiwort und ganzes Wort gehören zum Namen
-  const davor = zeilen[bester.zeile].slice(0, bester.pos).trim().match(/^(\p{Lu}\p{Ll}+(?:er|es|e))$/u);
+  const davor = zeilen[bester.zeile].slice(0, bester.pos).trim().match(/^(?!(?:Diese|Jede|Eine|Unsere)[rs]?$)(\p{Lu}\p{Ll}+(?:er|es|e))$/u);
   const wort = klein(bester.wort);
   const ganz = wort !== klein(bester.name) && wort.endsWith(klein(bester.name)) ? bester.wort : bester.name;
   if (davor) return { ...bester, name: `${davor[1]} ${ganz}`, wort: `${davor[1]} ${bester.wort}`, pos: zeilen[bester.zeile].indexOf(davor[1]) };
   return { ...bester, name: ganz };
 }
 
-const MARKEN = /kiepenkerl|sperli|dehner|nebelung|bingenheimer|chrestensen|quedlinburger|austrosaat|reinsaat|dreschflegel|culinaris|gärtnern|gartenland|saatgut|samen|www|gmbh|\bbio\b|inhalt|aussaat/i;
+const MARKEN = /kiepenkerl|sperli|dehner|nebelung|bingenheimer|chrestensen|quedlinburger|austrosaat|reinsaat|dreschflegel|culinaris|gärtnern|gartenland|saatgut|samen|www|gmbh|thompson|morgan|garantiert|zufriedenheit|\bbio\b|inhalt|aussaat/i;
 
 // Unbekannte Pflanze: die Überschrift (erste Zeile) als Vorschlag nehmen
 function namenRaten(zeilen) {
@@ -203,24 +211,33 @@ function findeSorte(text, art) {
 function erster(text, muster) {
   for (const m of muster) {
     const t = text.match(m);
-    if (t) return sauber(t[1].replace(/\s*[-–—]\s*(?=\d)/g, '–').replace(/(\d)\s*[x×*]\s*(?=\d)/gi, '$1 × '));
+    if (t) return sauber(t[1].replace(/\s*[-–—]\s*(?=\d)/g, '–').replace(/(\d)\s*[x×*]\s*(?=\d)/gi, '$1 × ').replace(/(\d)(?=(?:cm|mm|m|g)$)/, '$1 '));
   }
   return '';
 }
 
 function findeStandort(text) {
   const t = klein(text);
-  const orte = [[/(?<![\p{L}])(?:voll)?sonnig/u, 'sonnig'], [/halbschatt/, 'halbschattig'], [/(?<![\p{L}])schattig|(?<!halb)schatten(?!\p{L})/u, 'schattig']].filter(([m]) => m.test(t)).map(([, o]) => o);
+  const orte = [[/(?<!\p{L})(?:voll)?sonnig|(?:volle|pralle|viel)\s+sonne|(?<!\p{L})sonne\s*(?:bis|[-–/])|standorte?\s*:?\s*sonne/u, 'sonnig'], [/hal?bschatt/, 'halbschattig'], [/(?<![\p{L}])schattig|(?<!halb)schatten(?!\p{L})/u, 'schattig']].filter(([m]) => m.test(t)).map(([, o]) => o);
   return orte.join(' bis ');
 }
 
-// „Tipp: …“ bis zum Ende des letzten ganzen Satzes im Absatz
+// „Aussaathinweise: …“ oder „Tipp: …“ bis zum Ende des letzten ganzen Satzes im Absatz. Adresse und Werbung danach gehören nicht dazu.
+const TIPP = /(?:^|\n)[^\p{L}\n]{0,3}(?:aussaat[- ]?(?:hinweise?|anleitung|tipps?)|anbau[- ]?(?:hinweise?|anleitung|tipps?)|kultur(?:hinweise?|anleitung)|pflege(?:hinweise?|anleitung|tipps?)|gärtnertipp|tipps?|hinweise?|anleitung)\s*:\s*([\s\S]{15,1500}?)(?=\n\s*\n|$)/giu;
+const KEIN_TIPP = /internet|www|https?:|\btel\b|telefon|gmbh|garantiert|keimgeschützt|eg[- ]norm|@/i;
+
 function findeTipp(text) {
-  const m = text.match(/(?:^|\n)\s*(?:tipp|hinweis|gärtnertipp|pflegetipp)\s*:\s*([\s\S]{15,600}?)(?=\n\s*\n|$)/i);
-  if (!m) return '';
-  const satz = m[1].replace(/\s+/g, ' ');
-  const ende = Math.max(satz.lastIndexOf('. '), satz.endsWith('.') ? satz.length - 1 : -1);
-  return (ende > 0 ? satz.slice(0, ende + 1) : satz).slice(0, 480).trim();
+  const saetze = (roh) => {
+    const satz = [];
+    for (const s of roh.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=\p{Lu})/u)) {
+      if (KEIN_TIPP.test(s)) break;
+      satz.push(s);
+    }
+    if (satz.length > 1 && !/[.!?]$/.test(satz[satz.length - 1].trim())) satz.pop();
+    return satz.join(' ').slice(0, 900).trim();
+  };
+  // Auf überlappenden Fotos steht derselbe Absatz zweimal: der vollständigere zählt
+  return [...text.matchAll(TIPP)].map((m) => saetze(m[1])).sort((a, b) => b.length - a.length)[0] || '';
 }
 
 function findeKeimdauer(text) {
@@ -232,11 +249,11 @@ function findeKeimdauer(text) {
   return `${huebsch(m[1])} ${/w/i.test(m[2][0]) ? 'Wochen' : 'Tage'}${grad ? ` bei ${huebsch(grad[1])} °C` : ''}`;
 }
 
-function findeHaltbar(text) {
-  const label = '(?:haltbar(?!e)|keimfähig|verwendbar)[^\\d\\n]{0,25}?';
-  const wort = text.match(new RegExp(`${label}(?<!\\p{L})(${MONAT_MUSTER})\\.?\\s*(20\\d\\d)`, 'iu'));
-  if (wort) return `${String(monatNr(wort[1]) + 1).padStart(2, '0')}/${wort[2]}`;
-  const muster = /(?:haltbar(?!e)|keimfähig|verwendbar|aussaat\s+bis|aussäen\s+bis|mindestens|verfall|exp\b|best\s+before|sow\s+by)[^\d\n]{0,40}\n?[^\d\n]{0,15}(?:(?:\d{1,2}\.)?(0?[1-9]|1[0-2])\s*[./-]\s*)?(20\d\d|\d\d)(?!\d)/i;
+export function findeHaltbar(text) {
+  const label = '(?:haltbar(?!e)|keimfähig|verwend(?:bar|en)|verbrauchen|mhd)[^\\d\\n]{0,40}?';
+  const wort = text.match(new RegExp(`${label}(?<!\\p{L})(${MONAT_MUSTER})\\.?\\s*['’]?(20\\d\\d|\\d\\d)(?!\\d)`, 'iu'));
+  if (wort) return `${String(monatNr(wort[1]) + 1).padStart(2, '0')}/${wort[2].slice(-4).padStart(4, '20')}`;
+  const muster = /(?:haltbar(?!e)|keimfähig|verwend(?:bar|en)|verbrauchen|mhd|aussaat\s+bis|aussäen\s+bis|mindestens|verfall|exp\b|best\s+before|sow\s+by)[^\d\n]{0,40}\n?[^\d\n]{0,15}(?:(?:\d{1,2}\.)?(0?[1-9]|1[0-2])\s*[./ -]\s*)?(20\d\d|\d\d)(?!\d)/iu;
   const m = text.match(muster);
   if (!m || (m[2].length === 2 && !m[1])) return '';
   const jahr = m[2].length === 2 ? `20${m[2]}` : m[2];
@@ -245,7 +262,7 @@ function findeHaltbar(text) {
 
 // „Abstand ↔ 40 cm ↕ 50 cm“: die Pfeile liest die Texterkennung als irgendein Zeichen
 function paar(text) {
-  const m = text.match(/(?<!\p{L})abstand[^\d]{0,8}(\d{1,3})\s*cm[^\d\p{L}]{1,5}(\d{1,3})\s*cm/iu);
+  const m = text.match(/(?<!\p{L})abstand[^\d]{0,8}(\d{1,3})\s*cm[^\d\p{L},.;]{1,5}(\d{1,3})\s*cm(?!\s*tief)/iu);
   return m ? `${m[1]} × ${m[2]} cm` : '';
 }
 
@@ -257,7 +274,7 @@ export function liesTuete(rohtext, eigeneArten = []) {
   const zahl = '\\d+(?:[,.]\\d+)?(?:\\s*[-–—]\\s*\\d+(?:[,.]\\d+)?)?';
   const re = (s) => new RegExp(s, 'iu');
   const reihe = erster(fliess, [re(`(?<!der\\s)reihen?(?:abstand)?[^\\d]{0,20}(${zahl}\\s*cm)`), re(`(${zahl}\\s*cm)\\s*reihenabstand`)]);
-  const inReihe = erster(fliess, [re(`(?:in\\s+der\\s+reihe|pflanz(?:en)?abstand)[^\\d]{0,20}(${zahl}\\s*cm)`), re(`(?<!\\p{L})pflanzen?[\\s:]{1,3}(${zahl}\\s*cm)`)]);
+  const inReihe = erster(fliess, [re(`(?:in\\s+der\\s+reihe|pflanz(?:en)?abstand)[^\\d]{0,20}(${zahl}\\s*cm)`), re(`(?<!\\p{L})pflanzen?[\\s:]{1,3}(${zahl}\\s*cm)`), re(`(?:auf|von)\\s+(${zahl}\\s*cm)\\s+(?:ausdünnen|vereinzeln|verziehen)`), re(`(?:ausdünnen|vereinzeln|verziehen)\\s+(?:auf|bis)[^\\d.]{0,25}(${zahl}\\s*cm)`)]);
   const abstand = erster(fliess, [re(`abstand[^\\d]{0,25}(\\d+(?:\\s*[-–]\\s*\\d+)?\\s*(?:cm)?\\s*[x×*]\\s*\\d+(?:\\s*[-–]\\s*\\d+)?\\s*cm)`)])
     || paar(fliess)
     || (reihe && inReihe && reihe !== inReihe ? `Reihen ${reihe}, Pflanzen ${inReihe}` : '')
@@ -304,7 +321,7 @@ export function ordneZeilen(seiten) {
       if (wert) { z.text += ` ${wert.text}`; wert.weg = true; }
     }
     const gueltig = zeilen.filter((z) => !z.weg);
-    const gross = gueltig.filter((z) => /\p{L}{4}/u.test(z.text) && !MARKEN.test(z.text)).sort((a, b) => b.hoehe - a.hoehe)[0];
+    const gross = gueltig.filter((z) => /\p{L}{4}/u.test(z.text) && !/:$/.test(z.text) && (z.text.match(/\p{L}/gu) || []).length > z.text.length * 0.6 && !MARKEN.test(z.text)).sort((a, b) => b.hoehe - a.hoehe)[0];
     if (gross) {
       const nah = (z) => gemeinsam(z, gross) > 0 && !/[,.:]$/.test(z.text) && z.text.split(' ').length <= 4;
       const unter = gueltig.find((z) => z.y0 >= gross.y1 - gross.hoehe * 0.4 && z !== gross);

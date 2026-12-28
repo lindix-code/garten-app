@@ -581,3 +581,10 @@ details .saat-bild { width: 52px; height: 52px; border-radius: 14px; margin-left
 #update b { display: block; font: 700 1.1rem/1.25 var(--serif); }
 #update .knopf { min-height: 46px; padding: 0 18px; white-space: nowrap; }
 #update .rund { background: none; width: 40px; }
+
+/* Saatbeutel: Zeiten vom Tütchen als Jahresdiagramm */
+.saat-jahr { margin: 18px 0 4px; }
+.saat-jahr .jahr-kopf { grid-template-columns: 122px repeat(12, minmax(0, 1fr)); }
+.saat-jahr .jahr-zeile { grid-template-columns: 122px minmax(0, 1fr); }
+.saat-titel { margin: 18px 0 4px; font-size: 1rem; font-weight: 600; }
+.saat-hinweis { margin: 0; line-height: 1.5; }
