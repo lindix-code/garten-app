@@ -15,6 +15,13 @@ const NAMEN = {
 const ARTEN = Object.entries(NAMEN).flatMap(([typ, namen]) => namen.split(' ').map((name) => ({ name, typ })));
 
 const klein = (s) => s.toLowerCase();
+
+// Typ aus dem Namen ableiten: „Kirsch-Tomate“ und „Cocktailtomaten“ sind Gemüse. Unbekanntes ergibt ''.
+export function typVon(name) {
+  const worte = klein(name).split(/[^\p{L}]+/u).filter(Boolean);
+  const treffer = ARTEN.filter((a) => worte.some((w) => [w, w.replace(/(?:en|n|e|s)$/, '')].some((x) => x === klein(a.name) || x === klein(a.name).replace(/e$/, '') || (a.name.length >= 4 && x.endsWith(klein(a.name))))));
+  return treffer.sort((a, b) => b.name.length - a.name.length)[0]?.typ || '';
+}
 const sauber = (s) => s.replace(/\s+/g, ' ').replace(/^[\s:,.;\-–|*•]+|[\s:,;\-–|*•]+$/g, '').trim();
 
 function monatNr(wort) {
@@ -69,7 +76,7 @@ function zeitangaben(text) {
 
 const DRINNEN = /innenaussaat|aussaat[\s:,(]+(?:im\s+)?(?:haus|innen|drinnen)(?!\p{L})|(?<!\p{L})(?:drinnen|innen|indoor)(?!\p{L})|vorkultur|voranzucht|vorzieh|vorgezogen|anzucht|unter\s+glas|im\s+haus|warmhaus|gewächshaus|frühbeet|fensterbank|in\s+töpfe|zimmer/iu;
 const AUSPFLANZEN = /auspflanz|ausgepflanzt|pflanzzeit|pflanzung|verpflanz|umpflanz|pflanzen\s+ins\s+freie|ins\s+freie\s+pflanzen|setzen/i;
-const AUSSAAT = /freilandaussaat|aussaat|direktsaat|saatzeit|aussäen|säen|freiland|(?:ins|im)\s+freien?|(?<!\p{L})(?:draußen|außen|outdoor)(?!\p{L})/iu;
+const AUSSAAT = /freilandaussaat|aussaat(?!tiefe|abstand|menge|erde)|direktsaat|saatzeit|aussäen|säen|freiland|(?:ins|im)\s+freien?|(?<!\p{L})(?:draußen|außen|outdoor)(?!\p{L})/iu;
 const ERNTE = /ernte/i;
 const BLUETE = /blüte(?!n?mischung)|blütezeit|blüht/i;
 const STICHWORT = new RegExp([DRINNEN, AUSPFLANZEN, AUSSAAT, ERNTE, BLUETE].map((r) => r.source).join('|'), 'giu');
@@ -202,7 +209,7 @@ function findeSorte(text, art) {
   if (passt(rest)) return rest;
   const absatz = zeilen.slice(art.zeile + 1);
   for (const z of absatz.slice(0, Math.max(1, absatz.indexOf('')))) {
-    const n = sauber(z.replace(/^\p{Lu}{3,}\s*[^\p{L}\s]*\s*s\s+/u, ''));   // „SPERLI's Clio“
+    const n = sauber(z.replace(/[, ]+F\s?[1Il]\s*$/, '').replace(/^\p{Lu}{3,}\s*[^\p{L}\s]*\s*s\s+/u, ''));   // „SPERLI's Clio“
     if (passt(n) && !/^\p{Lu}\p{Ll}+ \p{Ll}+$/u.test(n) && !MARKEN.test(n)) return n;   // kein lateinischer Name
   }
   return '';
@@ -249,13 +256,25 @@ function findeKeimdauer(text) {
   return `${huebsch(m[1])} ${/w/i.test(m[2][0]) ? 'Wochen' : 'Tage'}${grad ? ` bei ${huebsch(grad[1])} °C` : ''}`;
 }
 
+// Liegt das Tütchen schief, landet „haltbar bis:“ in einer anderen Zeile als der Stempel „Jan 2029“.
+// Ein einzelner Monat mit Jahr, der noch in der Zukunft liegt, ist dann die Haltbarkeit und nicht das Abfülldatum.
+function stempelDatum(text) {
+  const heute = new Date();
+  const jetzt = heute.getFullYear() * 12 + heute.getMonth();
+  return [...text.matchAll(new RegExp(`(?<!\\p{L})(${MONAT_MUSTER})\\.?\\s*(20\\d\\d)(?!\\d)`, 'giu'))]
+    .map((m) => ({ monat: monatNr(m[1]), jahr: Number(m[2]) }))
+    .filter((d) => d.jahr * 12 + d.monat > jetzt && d.jahr < heute.getFullYear() + 12)
+    .sort((a, b) => b.jahr * 12 + b.monat - a.jahr * 12 - a.monat)
+    .map((d) => `${String(d.monat + 1).padStart(2, '0')}/${d.jahr}`)[0] || '';
+}
+
 export function findeHaltbar(text) {
   const label = '(?:haltbar(?!e)|keimfähig|verwend(?:bar|en)|verbrauchen|mhd)[^\\d\\n]{0,40}?';
   const wort = text.match(new RegExp(`${label}(?<!\\p{L})(${MONAT_MUSTER})\\.?\\s*['’]?(20\\d\\d|\\d\\d)(?!\\d)`, 'iu'));
   if (wort) return `${String(monatNr(wort[1]) + 1).padStart(2, '0')}/${wort[2].slice(-4).padStart(4, '20')}`;
   const muster = /(?:haltbar(?!e)|keimfähig|verwend(?:bar|en)|verbrauchen|mhd|aussaat\s+bis|aussäen\s+bis|mindestens|verfall|exp\b|best\s+before|sow\s+by)[^\d\n]{0,40}\n?[^\d\n]{0,15}(?:(?:\d{1,2}\.)?(0?[1-9]|1[0-2])\s*[./ -]\s*)?(20\d\d|\d\d)(?!\d)/iu;
   const m = text.match(muster);
-  if (!m || (m[2].length === 2 && !m[1])) return '';
+  if (!m || (m[2].length === 2 && !m[1])) return stempelDatum(text);
   const jahr = m[2].length === 2 ? `20${m[2]}` : m[2];
   return m[1] ? `${m[1].padStart(2, '0')}/${jahr}` : jahr;
 }
@@ -283,8 +302,9 @@ export function liesTuete(rohtext, eigeneArten = []) {
   return {
     art: art ? { id: art.id || null, name: art.name, typ: art.typ } : null,
     sorte: findeSorte(text, art),
-    menge: erster(fliess, [
-      re(`(?:reicht|ausreichend|genug)\\s+für\\s+((?:ca\\.?\\s*|etwa\\s*)?${zahl}\\s*(?:pflanzen|m²|m2|qm|lfd\\.?\\s*m|laufende\\s+meter|meter))`),
+    // „5“ sieht für die Texterkennung manchmal wie „S“ aus
+    menge: erster(fliess.replace(/(für[\s:]+(?:ca\.?\s*)?)S(?=\s*pflanzen)/iu, (m, davor) => `${davor}5`), [
+      re(`(?:reicht|ausreichend|genug)\\s+für[\\s:]+((?:ca\\.?\\s*|etwa\\s*)?${zahl}\\s*(?:pflanzen|m²|m2|qm|lfd\\.?\\s*m|laufende\\s+meter|meter))`),
       re(`((?:ca\\.?\\s*|etwa\\s*)?${zahl}\\s*(?:samen|korn|körner|pflanzen))(?![\\p{L}])`),
       re(`inhalt[^\\d]{0,15}(${zahl}\\s*g)(?![\\p{L}])`)]),
     haltbar: findeHaltbar(text),

@@ -9,13 +9,13 @@ import { fotoSpeichern, fotoLesen, fotoLoeschen, alleFotoIds, verkleinern, alsDa
 import { deko, themeFarbe } from './deko.js';
 import { PFLANZEN, ANLEITUNGEN, bildName } from './wiki.js';
 import { nachtragen } from './nachtraege.js';
-import { liesTuete } from './tuete.js';
+import { typVon, liesTuete } from './tuete.js';
 import { ortUrl, wetterUrl, orteLesen, wetterLesen, kommendes, tagName, frostnaechte, frostText, frostTipps, wetterWort, wetterBild, grad, runden } from './wetter.js';
 import { MITTIG, istMittig, lageStil, ausschnittWaehlen, fotoZoom, rasterZiehen } from './bilder.js';
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.18.1';
+const APP_VERSION = '0.18.2';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];
@@ -639,7 +639,7 @@ function wikiZurueck() {
 
 // ---------- Ansicht: Saatbeutel ----------
 
-const saatGruppe = (art) => (kategorieFuer(art) === 'nutzpflanzen' ? 'nutzpflanzen' : 'blumen');
+const saatGruppe = (art) => (kategorieFuer(art) === 'nutzpflanzen' || art.typ === 'Kraut' ? 'nutzpflanzen' : 'blumen');
 const saatFenster = (art) => art.zeitfenster.filter((w) => w.art !== 'info' && SAAT.includes(w.taetigkeit));
 
 function viewSaatbeutel() {
@@ -826,23 +826,30 @@ function zeigeForm({ titel, felder, speichern: knopf = 'Speichern', loeschen = n
     </form>`);
 }
 
-function artFelder(wert) {
-  const arten = [...store.daten.pflanzenarten].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((a) => ({ wert: a.id, label: a.name }));
-  const neu = { feld: 'art', wert: '__neu' };
-  return [
-    { name: 'art', label: 'Pflanzenart', typ: 'select', wert: wert || (arten[0] && arten[0].wert), optionen: [...arten, { wert: '__neu', label: 'Neue Pflanzenart …' }] },
-    { name: 'neuName', label: 'Name der neuen Pflanzenart', typ: 'text', wert: '', nur: neu },
-    { name: 'neuTyp', label: 'Typ', typ: 'select', wert: 'Sonstiges', optionen: TYPEN, nur: neu },
-  ];
+// Eine Pflanze wird nur über ihren Namen gewählt. Gibt es sie schon, gehören ihre Zeiten dazu, sonst wird sie neu angelegt.
+const nameFeld = (wert = '') => ({ name: 'artName', label: 'Name der Pflanze', typ: 'text', wert, platzhalter: 'z. B. Tomate' });
+const gruppeFeld = (wert = '') => ({ name: 'gruppe', label: 'Gruppe', typ: 'knoepfe', wert, optionen: [{ wert: 'blumen', label: 'Blumen' }, { wert: 'nutzpflanzen', label: 'Nutzpflanzen' }] });
+
+function artNachName(name) {
+  const formen = (n) => [n, n.replace(/\([^)]*\)/g, ''), ...n.replace(/\([^)]*\)/g, '').split('/')].map((x) => x.toLowerCase().trim());
+  const gesucht = name.toLowerCase().trim();
+  return store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === gesucht) || store.daten.pflanzenarten.find((a) => formen(a.name).includes(gesucht));
 }
 
 function artAufloesen(werte) {
-  if (werte.art !== '__neu') return { artId: werte.art, neu: false };
-  const name = (werte.neuName || '').trim();
-  if (!name) return { fehler: 'Bitte einen Namen für die neue Pflanzenart eintragen.' };
-  const id = eindeutigeId(slug(name), store.daten.pflanzenarten);
-  store.daten.pflanzenarten.push({ id, name, typ: werte.neuTyp, geprueft: false, zeitfenster: [] });
-  return { artId: id, neu: true };
+  const name = (werte.artName || '').trim();
+  if (!name) return { fehler: 'Bitte den Namen der Pflanze eintragen.' };
+  let art = artNachName(name);
+  if (!art) {
+    art = { id: eindeutigeId(slug(name), store.daten.pflanzenarten), name, typ: typVon(name) || 'Sonstiges', geprueft: false, zeitfenster: [] };
+    store.daten.pflanzenarten.push(art);
+  }
+  gruppeSetzen(art, werte.gruppe);
+  return { artId: art.id };
+}
+
+function gruppeSetzen(art, gruppe) {
+  if (gruppe && gruppe !== saatGruppe(art)) art.typ = gruppe === 'nutzpflanzen' ? 'Gemüse' : 'Blume';
 }
 
 function zeigeGartenpflanzeForm(id) {
@@ -994,8 +1001,9 @@ function zeigeScanPruefen(a) {
   scan.schritt = 'pruefen';
   const ziel = store.daten.saatgut.find((x) => x.id === scan.sgId);
   const zielArt = ziel && artVon(ziel.art);
-  const felder = artFelder(zielArt ? zielArt.id : a.art && a.art.id ? a.art.id : '__neu');
-  if (!zielArt && a.art && !a.art.id) { felder[1].wert = a.art.name; felder[2].wert = a.art.typ; }
+  const bekannt = zielArt || (a.art && a.art.id && artVon(a.art.id));
+  const neueGruppe = a.art && a.art.typ !== 'Sonstiges' ? saatGruppe(a.art) : '';
+  const felder = [nameFeld(bekannt ? bekannt.name : a.art ? a.art.name : ''), gruppeFeld(bekannt ? saatGruppe(bekannt) : neueGruppe)];
   const alt = ziel || {};
   const gelesen = [a.sorte, a.menge, a.haltbar, a.abstand, a.tiefe, a.keimdauer, a.standort, a.hoehe, a.art].filter(Boolean).length + Object.keys(a.zeiten).length;
   // Manche Tütchen nennen zwei Zeiträume, zum Beispiel Aussaat im Frühjahr und im Spätsommer
@@ -1034,9 +1042,7 @@ function scanSpeichern(w) {
     }
     if (fenster.length) zeiten.push({ tat, fenster });
   }
-  const name = (w.neuName || '').trim().toLowerCase();
-  const gleiche = w.art === '__neu' && store.daten.pflanzenarten.find((a) => a.name.toLowerCase() === name);
-  const r = gleiche ? { artId: gleiche.id } : artAufloesen(w);
+  const r = artAufloesen(w);
   if (r.fehler) return r;
   const art = artVon(r.artId);
   for (const { tat, fenster } of zeiten) {
@@ -1077,9 +1083,14 @@ function saatZeilen(art) {
   });
 }
 
-function saatZeitenSpeichern(art, zeilen, w) {
+function halbeZeit(zeilen, w) {
   const halb = zeilen.find((z) => !w[`von${z.feld}`] !== !w[`bis${z.feld}`]);
-  if (halb) return { fehler: `Bitte bei „${halb.name}“ Anfang und Ende auswählen.` };
+  return halb ? { fehler: `Bitte bei „${halb.name}“ Anfang und Ende auswählen.` } : null;
+}
+
+function saatZeitenSpeichern(art, zeilen, w) {
+  const halb = halbeZeit(zeilen, w);
+  if (halb) return halb;
   for (const { tat, fenster, feld } of zeilen) {
     const von = w[`von${feld}`];
     const bis = w[`bis${feld}`];
@@ -1099,20 +1110,21 @@ function saatZeitenSpeichern(art, zeilen, w) {
 function zeigeSaatgutForm(id) {
   const sg = id ? store.daten.saatgut.find((s) => s.id === id) : null;
   const art = sg && artVon(sg.art);
-  const zeilen = art ? saatZeilen(art) : [];
+  const zeilen = saatZeilen(art || { zeitfenster: [] });
   zeigeForm({
     titel: sg ? `${art ? art.name : 'Saatgut'} bearbeiten` : 'Saatgut hinzufügen',
     abbrechen: sg ? 'saat-zurueck' : 'schliessen',
     felder: [
-      ...(sg ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : artFelder()),
+      ...(sg ? [{ name: 'artName', label: 'Name der Pflanze (gilt für diese Pflanzenart überall)', typ: 'text', wert: art ? art.name : '' }] : [nameFeld()]),
+      gruppeFeld(art ? saatGruppe(art) : ''),
       { name: 'sorte', label: 'Sorte', typ: 'text', wert: sg ? sg.sorte || '' : '' },
       { name: 'menge', label: 'Menge (z. B. 1 Tüte, ca. 30 Samen)', typ: 'text', wert: sg ? sg.menge || '' : '' },
       { name: 'haltbar', label: 'Haltbar bis', typ: 'text', platzhalter: 'z. B. 12/2029', wert: sg ? sg.haltbar_bis || '' : '' },
       ...SAAT_ANGABEN.map((a) => ({ typ: 'text', ...a, wert: (sg && sg[a.name]) || '' })),
       { name: 'status', label: 'Stand', typ: 'select', wert: sg ? sg.status : 'im_beutel', optionen: optionen(Object.entries(STATUS)) },
-      ...(art ? [{ typ: 'html', html: `<h3 class="scan-titel">Zeiten</h3><p class="meta">Sie gelten für alle Samen und Gartenpflanzen dieser Art. Leere Zeilen bleiben weg.</p>
+      { typ: 'html', html: `<h3 class="scan-titel">Zeiten</h3><p class="meta">Sie gelten für alle Samen und Gartenpflanzen mit diesem Namen. Leere Zeilen bleiben weg.</p>
         <div class="scan-zeiten">${zeilen.map((z) => zeitZeile(z.name, z.feld, z.fenster)).join('')}</div>` },
-      ...(art.geprueft === false ? [{ name: 'geprueft', label: 'Mit der Packung abgeglichen', typ: 'checkbox', wert: false }] : [])] : []),
+      ...(art && art.geprueft === false ? [{ name: 'geprueft', label: 'Mit der Packung abgeglichen', typ: 'checkbox', wert: false }] : []),
     ],
     loeschen: sg ? { text: 'Aus dem Saatbeutel entfernen', aktion: () => { store.daten.saatgut = store.daten.saatgut.filter((s) => s.id !== id); } } : null,
     onSave: (w) => {
@@ -1123,14 +1135,20 @@ function zeigeSaatgutForm(id) {
         if (fehler) return fehler;
         if (art && w.artName.trim()) art.name = w.artName.trim();
         if (w.geprueft) art.geprueft = true;
+        if (art) gruppeSetzen(art, w.gruppe);
         Object.assign(sg, felder);
         return zurueckZumSamen(sg.id);
       }
+      const halb = halbeZeit(zeilen, w);
+      if (halb) return halb;
       const r = artAufloesen(w);
       if (r.fehler) return r;
-      store.daten.saatgut.push({ id: `sg-${zufall()}`, art: r.artId, ...felder });
-      if (r.neu) { speichern(); render(); zeigeArtEditor(r.artId); return 'offen'; }
-      return null;
+      // Gibt es die Pflanze schon, ändern nur ausgefüllte Zeilen etwas an ihren Zeiten
+      const ziel = artVon(r.artId);
+      saatZeitenSpeichern(ziel, saatZeilen(ziel).filter((z) => w[`von${z.feld}`]), w);
+      const neu = { id: `sg-${zufall()}`, art: r.artId, ...felder };
+      store.daten.saatgut.unshift(neu);
+      return zurueckZumSamen(neu.id);
     },
   });
 }
@@ -1142,7 +1160,7 @@ function zeigeWunschForm(id) {
   zeigeForm({
     titel: w0 ? `${art ? art.name : 'Wunsch'} bearbeiten` : 'Wunsch hinzufügen',
     felder: [
-      ...(w0 ? [] : artFelder()),
+      ...(w0 ? [] : [nameFeld()]),
       { name: 'jahr', label: 'Für das Jahr', typ: 'zahl', wert: w0 ? w0.jahr : jetzt.getFullYear() + (jetzt.getMonth() >= 8 ? 1 : 0) },
       { name: 'notiz', label: 'Notiz', typ: 'text', wert: w0 ? w0.notiz || '' : '' },
     ],
@@ -1153,7 +1171,6 @@ function zeigeWunschForm(id) {
       const r = artAufloesen(w);
       if (r.fehler) return r;
       store.daten.wunschzettel.push({ id: `w-${zufall()}`, art: r.artId, jahr, status: 'wunsch', ...(w.notiz.trim() ? { notiz: w.notiz.trim() } : {}) });
-      if (r.neu) { speichern(); render(); zeigeArtEditor(r.artId); return 'offen'; }
       return null;
     },
   });

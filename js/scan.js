@@ -151,14 +151,15 @@ function punkteVerbinden(quelle, radius) {
 
 const haeufigste = (liste) => liste.map((w) => [w, liste.filter((v) => v === w).length]).sort((a, b) => b[1] - a[1])[0];
 const STEMPEL = /haltb|ltbar|tbar|[il1]n?[hm]\p{L}lt/iu;
+const STEMPEL_DATUM = /(?<!\p{L})(?:jan|feb|m[äa]r|apr|ma[il]|jun|jul|aug|sep|okt|nov|de[zc])\p{L}*[. ]{0,3}20[2-4]\d/iu;   // auch ohne lesbare Beschriftung
 
 async function gepunktetLesen(worker, canvas) {
   await worker.setParameters({ tessedit_pageseg_mode: '6', thresholding_method: '0' });
   let zeilen = [];
   for (const [anteil, radius] of [[0.65, 2.5], [0.7, 3.5], [1, 3]]) {
     const { data } = await worker.recognize(punkteVerbinden(kopie(canvas, canvas.width * anteil), radius), {}, { blocks: true });
-    zeilen = (data.blocks || []).flatMap((b) => b.paragraphs).flatMap((a) => a.lines).filter((z) => STEMPEL.test(z.text) && /\d/.test(z.text))
-      .map((z) => ({ x0: Math.min(...z.words.filter((w) => STEMPEL.test(w.text)).map((w) => w.bbox.x0), z.bbox.x1) / anteil, y0: z.bbox.y0 / anteil, y1: z.bbox.y1 / anteil }));
+    zeilen = (data.blocks || []).flatMap((b) => b.paragraphs).flatMap((a) => a.lines).filter((z) => (STEMPEL.test(z.text) && /\d/.test(z.text)) || STEMPEL_DATUM.test(z.text))
+      .map((z) => ({ x0: Math.min(...z.words.filter((w) => STEMPEL.test(w.text)).map((w) => w.bbox.x0), STEMPEL.test(z.text) ? z.bbox.x1 : z.bbox.x0) / anteil, y0: z.bbox.y0 / anteil, y1: z.bbox.y1 / anteil }));
     if (zeilen.length) break;
   }
   if (!zeilen.length) return [];

@@ -343,3 +343,15 @@ test('Haltbarkeit einheitlich als Monat und Jahr', async () => {
   assert.equal(haltbarText('unklar'), 'unklar');
   assert.ok(haltbarOk(null) && haltbarOk('12/2029') && !haltbarOk('unklar') && !haltbarOk('13/2029'));
 });
+
+test('Typ aus dem Namen, Stempel ohne Beschriftung', async () => {
+  const { typVon, liesTuete } = await import('../js/tuete.js');
+  assert.deepEqual(['Kirsch-Tomate', 'Cocktailtomaten', 'Roter Sonnenhut', 'Basilikum', 'Unbekannt'].map(typVon), ['Gemüse', 'Gemüse', 'Blume', 'Kraut', '']);
+  const jahr = new Date().getFullYear() + 3;
+  const r = liesTuete(`Kirsch-Tomate\nCrokini, F1\n\nInhalt reicht für:\nca. S Pflanzen\n\nabgefüllt: Wirtschaftsjahr 2024/2025\nJan ${jahr} P1H\nhaltbar bis:`);
+  assert.deepEqual([r.haltbar, r.menge, r.sorte], [`01/${jahr}`, 'ca. 5 Pflanzen', 'Crokini']);
+  assert.equal(liesTuete('Dill\nabgefüllt: Jan 2024').haltbar, '');
+  // Beschriftung „Ernte“ nicht lesbar: „Aussaattiefe“ davor macht daraus keine Aussaat
+  const z = liesTuete('Kirsch-Tomate\n\nVorkultur\nFebruar bis\nApril\nAussaattiefe\n0,5-1 cm\nStandorte\nsonnig\n7-14 Tage\nJuli bis\nOktober').zeiten;
+  assert.deepEqual(z, { vorziehen: { von: '02-A', bis: '04-E' }, ernten: { von: '07-A', bis: '10-E' } });
+});

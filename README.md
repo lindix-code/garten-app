@@ -110,3 +110,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.18.1
 - Saatbeutel: Stift neben dem X, Zeiten direkt im Formular des Samens, „Neu scannen“ bei den Packungsfotos.
 - Aufgaben: Kopf und Monatsleiste stehen beim Scrollen fest.
+
+## Version 0.18.2
+- Saatbeutel und Wunschzettel: Namensfeld statt Auswahlliste „Pflanzenart“. Gleiche Namen gehören zur selben Pflanze, der Typ ergibt sich aus dem Namen (`typVon`), die Gruppe steht als zwei Knöpfe da.
+- Scan: Haltbarkeit und Menge auch auf schief fotografierten Kiepenkerl-Tütchen.
