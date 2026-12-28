@@ -118,3 +118,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.18.3
 - Neues App-Icon (Keimling, `icons/keimling-*`). Schon installierte Apps auf dem iPhone übernehmen es erst nach erneutem Hinzufügen zum Home-Bildschirm.
 - Sicherung zeigt vor dem Speichern und nach dem Einspielen, was enthalten ist.
+
+## Version 0.18.4
+- App-Icon: Pflanze kleiner und mittig (`icons/keimling2-*`).
