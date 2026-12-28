@@ -15,7 +15,7 @@ import { MITTIG, istMittig, lageStil, ausschnittWaehlen, fotoZoom, rasterZiehen 
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.18.2';
+const APP_VERSION = '0.18.3';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];
@@ -801,6 +801,7 @@ function schliesseSheet() {
   aktivesForm = null;
   artEditId = null;
   saatOffen = null;
+  sicherung = null;
 }
 
 // ---------- Eingabemasken ----------
@@ -1383,22 +1384,47 @@ function fotoViewerSchliessen() {
 
 // ---------- Sicherung ----------
 
+const anzahlText = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+const inhaltHtml = (daten, fotos) => `<ul class="sicherung-liste">${[
+  anzahlText(daten.tagebuch.length, 'Tagebucheintrag', 'Tagebucheinträge'),
+  anzahlText(daten.daten.gartenpflanzen.length, 'Pflanze im Garten', 'Pflanzen im Garten'),
+  anzahlText(daten.daten.saatgut.length, 'Tütchen im Beutel', 'Tütchen im Beutel'),
+  fotos].map((z) => `<li>${z}</li>`).join('')}</ul>`;
+
+let sicherung = null;   // fertige Datei, wartet auf das Tippen auf „In Dateien sichern“
+
+// Erst vorbereiten, dann mit einem eigenen Tippen teilen: Das iPhone öffnet das Teilen-Menü nur direkt nach einem Tippen.
 async function exportieren() {
+  sicherung = null;
+  aktivesForm = null;
+  oeffnen(`${scanKopf('Sicherung')}<p class="meta">Die Sicherung wird vorbereitet.</p>`);
+  const bogen = $sheet.firstElementChild;
   const fotos = {};
-  for (const id of benutzteFotos()) {
-    try { const b = await fotoLesen(id); if (b) fotos[id] = await alsDataUrl(b); } catch (e) { /* Foto überspringen */ }
+  const ids = [...benutzteFotos()];
+  for (const id of ids) {
+    try { const b = await fotoLesen(id); if (b) fotos[id] = await alsDataUrl(b); } catch (e) { /* fehlt dann in der Zählung */ }
   }
+  if ($sheet.firstElementChild !== bogen) return;   // inzwischen geschlossen
+  const n = Object.keys(fotos).length;
   const inhalt = JSON.stringify({ format: 'garten-app-sicherung', version: 2, erstellt: new Date().toISOString(), store, fotos });
-  const name = `garten-app-sicherung-${datumKey(new Date())}.json`;
-  const datei = new File([inhalt], name, { type: 'application/json' });
+  sicherung = new File([inhalt], `garten-app-sicherung-${datumKey(new Date())}.json`, { type: 'application/json' });
+  oeffnen(`${scanKopf('Sicherung ist bereit')}
+    ${inhaltHtml(store, n === ids.length ? anzahlText(n, 'Foto', 'Fotos') : `${n} von ${ids.length} Fotos, die übrigen waren nicht lesbar`)}
+    <p class="meta">Tippe auf den Knopf und wähle dann „In Dateien sichern“.</p>
+    <div class="bogen-knoepfe"><button class="knopf salbei" data-action="export-teilen">Sicherung speichern</button></div>`);
+}
+
+async function sicherungTeilen() {
+  const datei = sicherung;
+  if (!datei) return;
   try {
-    if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei], title: 'Garten-App Sicherung' }); return; }
+    if (navigator.canShare && navigator.canShare({ files: [datei] })) { await navigator.share({ files: [datei] }); return; }
   } catch (e) {
     if (e && e.name === 'AbortError') return;
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(datei);
-  a.download = name;
+  a.download = datei.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -1413,12 +1439,18 @@ async function importieren(datei) {
   if (!confirm('Alle aktuellen Daten werden durch die Sicherung ersetzt. Fortfahren?')) return;
   store = neu;
   migrieren();
-  for (const [id, url] of Object.entries((inhalt && inhalt.fotos) || {})) {
-    try { await fotoSpeichern(id, await ausDataUrl(url)); } catch (e) { /* Foto überspringen */ }
+  const fotos = Object.entries((inhalt && inhalt.fotos) || {});
+  let n = 0;
+  for (const [id, url] of fotos) {
+    try { await fotoSpeichern(id, await ausDataUrl(url)); n += 1; } catch (e) { /* fehlt dann in der Zählung */ }
   }
   speichern();
   await verwaisteFotosLoeschen();
   render();
+  aktivesForm = null;
+  oeffnen(`${scanKopf('Sicherung ist eingespielt')}
+    ${inhaltHtml(store, n === fotos.length ? anzahlText(n, 'Foto', 'Fotos') : `${n} von ${fotos.length} Fotos. Bitte die Sicherung aufheben und noch einmal einspielen.`)}
+    <div class="bogen-knoepfe"><button class="knopf salbei" data-action="schliessen">Fertig</button></div>`);
 }
 
 async function zuruecksetzen() {
@@ -1727,6 +1759,7 @@ async function aktion(el) {
       fotos.hidden = !fotos.hidden; el.setAttribute('aria-expanded', !fotos.hidden); break;
     }
     case 'export': await exportieren(); break;
+    case 'export-teilen': await sicherungTeilen(); break;
     case 'import-waehlen': document.querySelector('[data-feld="import-datei"]')?.click(); break;
     case 'reset': await zuruecksetzen(); break;
   }

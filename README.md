@@ -114,3 +114,7 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 ## Version 0.18.2
 - Saatbeutel und Wunschzettel: Namensfeld statt Auswahlliste „Pflanzenart“. Gleiche Namen gehören zur selben Pflanze, der Typ ergibt sich aus dem Namen (`typVon`), die Gruppe steht als zwei Knöpfe da.
 - Scan: Haltbarkeit und Menge auch auf schief fotografierten Kiepenkerl-Tütchen.
+
+## Version 0.18.3
+- Neues App-Icon (Keimling, `icons/keimling-*`). Schon installierte Apps auf dem iPhone übernehmen es erst nach erneutem Hinzufügen zum Home-Bildschirm.
+- Sicherung zeigt vor dem Speichern und nach dem Einspielen, was enthalten ist.

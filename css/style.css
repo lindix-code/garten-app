@@ -687,3 +687,4 @@ body.fix-kopf .aufg-fix { margin-top: -14px; padding-top: 14px; }
 .saat-packung .textknopf { padding: 6px 0; }
 .saat-scan { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .scan-zeiten + .fl { margin-top: 16px; }
+.sicherung-liste { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; }
