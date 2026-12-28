@@ -355,3 +355,17 @@ test('Typ aus dem Namen, Stempel ohne Beschriftung', async () => {
   const z = liesTuete('Kirsch-Tomate\n\nVorkultur\nFebruar bis\nApril\nAussaattiefe\n0,5-1 cm\nStandorte\nsonnig\n7-14 Tage\nJuli bis\nOktober').zeiten;
   assert.deepEqual(z, { vorziehen: { von: '02-A', bis: '04-E' }, ernten: { von: '07-A', bis: '10-E' } });
 });
+
+test('Zehn Jahreszeiten im Garten', async () => {
+  const j = await import('../js/jahreszeiten.js');
+  const { TAETIGKEITEN } = await import('../js/logic.js');
+  const tage = Object.fromEntries(j.JAHRESZEITEN.map((z) => [z.id, j.dauer(z)]));
+  assert.deepEqual(Object.values(tage), [38, 35, 30, 23, 45, 23, 25, 40, 21, 85]);
+  assert.equal(Object.values(tage).reduce((a, b) => a + b), 365);
+  const am = (m, t) => j.jahreszeitAm(new Date(2028, m - 1, t)).id;
+  assert.deepEqual([am(1, 1), am(2, 15), am(2, 16), am(2, 29), am(3, 25), am(3, 26), am(12, 31)], ['winterruhe', 'winterruhe', 'vorfruehling', 'vorfruehling', 'vorfruehling', 'erstfruehling', 'winterruhe']);
+  assert.deepEqual([j.naechsteJahreszeit(new Date(2026, 11, 28)).tage, j.naechsteJahreszeit(new Date(2027, 1, 15)).tage], [50, 1]);
+  assert.deepEqual(j.zeitraum(j.JAHRESZEITEN[0]), { von: '02-M', bis: '03-E' });
+  assert.deepEqual(j.jahreszeitenIm(1).map((z) => z.name), ['Winterliche Ruhezeit', 'Vorfrühling']);
+  for (const z of j.JAHRESZEITEN) for (const a of z.aufgaben || []) assert.ok(a.name && a.hinweis && TAETIGKEITEN[a.taetigkeit], a.name);
+});

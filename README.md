@@ -123,3 +123,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 - App-Icon: Pflanze kleiner und mittig (`icons/keimling2-*`).
 
 `installieren.html` ist die Seite zum Hinzufügen auf dem Home-Bildschirm. Sie wird nie zwischengespeichert. Bei einem neuen Icon hier und in `installieren.webmanifest` den Dateinamen mit ändern.
+
+## Version 0.19.0
+- Jahreszeiten im Garten: Rad mit den zehn phänologischen Jahreszeiten (`js/jahreszeiten.js`), eigene Seite unter Anleitungen, Name im Tagebuch-Kopf und je Monat in den Aufgaben. Ausführliche Infos bisher zu Vorfrühling und Erstfrühling, weitere lassen sich in derselben Form ergänzen.

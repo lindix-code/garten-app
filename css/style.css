@@ -688,3 +688,41 @@ body.fix-kopf .aufg-fix { margin-top: -14px; padding-top: 14px; }
 .saat-scan { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .scan-zeiten + .fl { margin-top: 16px; }
 .sicherung-liste { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; }
+
+/* ===== Version 0.19: Jahreszeiten im Garten ===== */
+.kopf-jz { display: block; border: 0; padding: 2px 0 0; background: none; color: var(--stern); font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; position: relative; }
+.kopf-jz[hidden] { display: none; }
+.kopf-jz::after { content: ""; position: absolute; inset: -4px -12px -14px; }
+.jz-rad { display: block; width: 100%; max-width: 440px; margin: 0 auto; }
+.jz-rad text { font: 600 12px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; fill: #2a2826; text-anchor: middle; }
+.jz { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.jz path { stroke: var(--bg); stroke-width: 3; }
+.jz.fruehling path { fill: #bcd3b4; } .jz.fruehling.n1 path { fill: #a6c3a7; } .jz.fruehling.n2 path { fill: #8fb492; }
+.jz.sommer path { fill: #dfcf95; } .jz.sommer.n1 path { fill: #d5c07c; } .jz.sommer.n2 path { fill: #e6d9a8; }
+.jz.herbst path { fill: #dda78c; } .jz.herbst.n1 path { fill: #cf9377; } .jz.herbst.n2 path { fill: #e3b8a0; }
+.jz.winter path { fill: #aebac6; }
+.jz.an path { stroke: var(--text); stroke-width: 3.5; }
+.jz.an text { font-weight: 700; }
+.jz:focus-visible text { text-decoration: underline; }
+.jz-rad .monat-feld { fill: var(--karte); stroke: var(--bg); stroke-width: 2; }
+.jz-rad .monat-name { font-size: 11.5px; font-weight: 500; fill: var(--ruhig); }
+.jz-zeiger { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.jz-punkt { fill: var(--text); }
+.jz-keim { fill: none; stroke: var(--stern); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.jz-kopf { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 16px) 0 16px; }
+.jz-kopf .rund { background: var(--karte); }
+.jz-kopf h1 { font-size: 1.35rem; margin: 0; }
+.jz-seite { padding-top: 22px; }
+.jz-text { margin: 0; line-height: 1.5; }
+.jz-karte .jz-rad { width: 84px; flex: none; margin: 0; }
+.jz-karte text { display: none; }
+.jz-karte .jz path { stroke-width: 5; }
+.jz-karte .jz-zeiger { stroke-width: 9; } .jz-karte .jz-punkt { r: 11px; }
+.jz-aufgaben { list-style: none; margin: 0; padding: 4px 18px; background: var(--karte); border-radius: 22px; }
+.jz-aufgaben li { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.jz-aufgaben li + li { border-top: 1px solid var(--linie); }
+.jz-aufgaben li > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.jz-aufgaben small { color: var(--ruhig); font-size: 0.88rem; line-height: 1.35; }
+.jz-aufgaben .rund { background: var(--salbei); color: #2a2826; }
+.aufg-jz { display: flex; flex-wrap: wrap; gap: 0 14px; margin: -4px 0 6px; }
+.aufg-jz button { border: 0; padding: 4px 0; background: none; color: var(--stern); font: inherit; font-size: 0.9rem; font-weight: 600; }

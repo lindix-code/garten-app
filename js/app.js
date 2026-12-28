@@ -12,10 +12,11 @@ import { nachtragen } from './nachtraege.js';
 import { typVon, liesTuete } from './tuete.js';
 import { ortUrl, wetterUrl, orteLesen, wetterLesen, kommendes, tagName, frostnaechte, frostText, frostTipps, wetterWort, wetterBild, grad, runden } from './wetter.js';
 import { MITTIG, istMittig, lageStil, ausschnittWaehlen, fotoZoom, rasterZiehen } from './bilder.js';
+import { JAHRESZEITEN, dauer, letzterTag, jahreszeitAm, naechsteJahreszeit, jahreszeitenIm, zeitraum, radHtml } from './jahreszeiten.js';
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.18.4';
+const APP_VERSION = '0.19.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];
@@ -34,6 +35,7 @@ const entwurf = { id: null, titel: '', text: '', fotos: [], lage: {} };   // neu
 let eintragForm = null;          // offener Bogen: entwurf oder Kopie eines vorhandenen Eintrags
 let aufMonat = 0;                // 0 = aktueller Monat, 1 = nächster …
 let erledigteZeigen = false;
+let jzWahl = null;               // im Rad gewählte Jahreszeit, sonst die aktuelle
 const wiki = { seite: 'pflanzen', filter: '', suche: '', pflanze: null, anleitung: null, sortieren: false, alleNotizen: false, scroll: 0 };   // Zustand von „Mein Garten“
 let scan = null;                 // laufender Tütchen-Scan: { fotos, text, sgId, schritt }
 let saatOffen = null;            // Samen, dessen Pop-up offen ist
@@ -429,7 +431,8 @@ function viewAufgaben() {
   };
 
   let html = `<div class="aufg-fix"><div class="monatschips" id="monatschips">${chips}</div>
-    <div class="aufg-kopf"><h2>${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}</h2><span>${offen ? `${offen} offen` : 'nichts offen'}</span></div></div>`;
+    <div class="aufg-kopf"><h2>${MONATE[m]}${jahr !== jahr0 ? ' ' + jahr : ''}</h2><span>${offen ? `${offen} offen` : 'nichts offen'}</span></div>
+    <div class="aufg-jz">${jahreszeitenIm(m).map((z) => `<button data-action="jz-auf" data-id="${z.id}">${esc(z.name)}</button>`).join('')}</div></div>`;
   html += gruppen(aufgaben) || `<div class="leer-karte"><b>${aufgaben.length ? 'Alles erledigt' : 'Nichts zu tun'}</b>${aufgaben.length ? 'In diesem Monat ist nichts mehr offen.' : 'In diesem Monat steht keine Aufgabe an.'}</div>`;
   if (nFertig) html += `<div class="aufg-fuss"><span>${nFertig} erledigt</span><button data-action="erledigt-zeigen">${erledigteZeigen ? 'Ausblenden' : 'Anzeigen'}</button></div>`;
   html += '<button class="knopf klein neu-aufgabe" data-action="pf-neu">+ Eigene Aufgabe</button>';
@@ -522,7 +525,10 @@ function wikiSortieren() {
 
 function wikiAnleitungen() {
   const [erste, ...rest] = ANLEITUNGEN;
+  const heute = new Date();
+  const naechste = naechsteJahreszeit(heute);
   return `<div class="anl-liste">
+    <button class="anl-klein jz-karte" data-action="jz-auf">${radHtml(heute, null, false)}<span><small>Jahreszeiten im Garten</small><b>${esc(jahreszeitAm(heute).name)}</b><em>${esc(naechste.zeit.name)} in etwa ${naechste.tage} ${naechste.tage === 1 ? 'Tag' : 'Tagen'}</em></span></button>
     <button class="anl-gross" data-action="wiki-anleitung" data-id="${erste.id}"><img src="bilder/${erste.bild}.svg" alt=""><span><b>${esc(erste.titel)}</b><em>${esc(erste.kurz)}</em></span></button>
     ${rest.map((a) => `<button class="anl-klein" data-action="wiki-anleitung" data-id="${a.id}"><img src="bilder/${a.bild}.jpg" alt=""><span><b>${esc(a.titel)}</b><em>${esc(a.kurz)}</em></span></button>`).join('')}</div>`;
 }
@@ -593,6 +599,33 @@ function wikiPflanzenseite(gp) {
     ${w ? quelleHtml(w.quelle) : ''}</article>`;
 }
 
+// Seite mit dem Rad der zehn Jahreszeiten. Unter dem Rad steht die gewählte, am Anfang die aktuelle.
+const tagText = (md) => { const [m, t] = md.split('-').map(Number); return `${t}. ${MONATE[m - 1]}`; };
+
+function wikiJahreszeiten() {
+  const heute = new Date();
+  const jetzt = jahreszeitAm(heute);
+  const z = JAHRESZEITEN.find((x) => x.id === jzWahl) || jetzt;
+  const { von, bis } = zeitraum(z);
+  const pillen = (l) => `<div class="pillen">${l.map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
+  const slots = (parseSlot(bis) - parseSlot(von) + 36) % 36;
+  const blueht = bluetenZeilen(store.daten).filter((p) => p.fenster.some((w) => Array.from({ length: slots + 1 }, (_, i) => (parseSlot(von) + i) % 36).some((s) => isActive(w, s)))).map((p) => kurzName(p));
+  const aufgabe = (a, i) => (store.daten.pflege.some((p) => p.name === a.name)
+    ? `<li><span><b>${esc(a.name)}</b><small>Steht in deinen Aufgaben</small></span></li>`
+    : `<li><span><b>${esc(a.name)}</b><small>${esc(a.hinweis)}</small></span><button class="rund" data-action="jz-aufgabe" data-id="${z.id}" data-i="${i}" aria-label="${esc(a.name)} als Aufgabe eintragen">${PLUS}</button></li>`);
+  return `<div class="jz-kopf"><button class="rund" data-action="wiki-zurueck" aria-label="Zurück">${ZURUECK}</button><h1>Jahreszeiten im Garten</h1></div>
+    ${radHtml(heute, z.id)}
+    <article class="wiki-seite jz-seite">
+      <div class="wiki-titel"><h1>${esc(z.name)}</h1><p>${z === jetzt ? 'Jetzt, etwa ' : 'Etwa '}${tagText(z.beginn)} bis ${tagText(letzterTag(z))}, rund ${dauer(z)} Tage</p></div>
+      ${z.text ? `<p class="jz-text">${esc(z.text)}</p>` : ''}
+      <section><h2>Daran erkennst du sie</h2>${pillen(z.zeichen)}<p class="wiki-text">Je nach Wetter beginnt sie früher oder später. Es zählt, was du draußen siehst.</p></section>
+      ${blueht.length ? `<section><h2>Das blüht bei dir</h2>${pillen(blueht)}</section>` : ''}
+      ${z.aufgaben ? `<section><h2>Das steht an</h2><ul class="jz-aufgaben">${z.aufgaben.map(aufgabe).join('')}</ul></section>` : ''}
+      ${(z.teile || []).map(([titel, paare]) => `<section><h2>${esc(titel)}</h2>${wissenHtml(paare)}</section>`).join('')}
+      ${quelleHtml(z.quelle).replace('Quellen:', 'Quelle:')}
+    </article>`;
+}
+
 function wikiAnleitung(a) {
   const pillen = (l) => `<div class="pillen">${l.map((x) => `<span>${esc(x)}</span>`).join('')}</div>`;
   const vorhanden = a.aufgabe && store.daten.pflege.some((p) => p.name === a.aufgabe.name);
@@ -619,6 +652,7 @@ function viewGarten() {
 }
 
 function viewAnleitungen() {
+  if (wiki.anleitung === 'jahreszeiten') return wikiJahreszeiten();
   const anleitung = ANLEITUNGEN.find((a) => a.id === wiki.anleitung);
   return anleitung ? wikiAnleitung(anleitung) : wikiAnleitungen();
 }
@@ -755,12 +789,15 @@ function render() {
   const heute = new Date();
   $titel.textContent = tab === 'kalender' ? begruessung(heute, store.profil.name) : TITEL[tab];
   $untertitel.textContent = tab === 'garten' && wiki.seite === 'bluehen' ? 'Was blüht wann im Garten' : heute.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const wikiSeite = (tab === 'garten' || tab === 'anleitungen') && !!(ANLEITUNGEN.some((a) => a.id === wiki.anleitung) || pflanzeOffen());
+  const wikiSeite = (tab === 'garten' || tab === 'anleitungen') && !!(wiki.anleitung === 'jahreszeiten' || ANLEITUNGEN.some((a) => a.id === wiki.anleitung) || pflanzeOffen());
   const imBluehen = wiki.seite === 'bluehen';
   const $plus = document.getElementById('kopf-plus');
   $plus.hidden = tab !== 'garten' || wiki.sortieren;
   $plus.dataset.action = imBluehen ? 'bluete-neu' : 'gp-neu';
   $plus.setAttribute('aria-label', imBluehen ? 'Pflanze zum Blühkalender hinzufügen' : 'Pflanze hinzufügen');
+  const $jz = document.getElementById('kopf-jz');
+  $jz.hidden = tab !== 'kalender';
+  $jz.textContent = jahreszeitAm(heute).name;
   document.body.classList.toggle('wiki-offen', wikiSeite);
   const ansicht = { kalender: viewKalender, aufgaben: viewAufgaben, anleitungen: viewAnleitungen, garten: viewGarten, saatbeutel: viewSaatbeutel, profil: viewProfil }[tab];
   viewUrls.splice(0).forEach((u) => URL.revokeObjectURL(u));
@@ -1637,6 +1674,15 @@ async function aktion(el) {
     case 'wiki-pflanze': wikiOeffnen({ pflanze: d.id }); break;
     case 'wiki-anleitung': wikiOeffnen({ anleitung: d.id }); break;
     case 'wiki-zurueck': wikiZurueck(); break;
+    case 'jz-auf':
+      jzWahl = d.id || null;
+      if (tab !== 'anleitungen') { tab = 'anleitungen'; sessionStorage.setItem('tab', tab); wiki.pflanze = null; wiki.scroll = 0; }
+      wiki.anleitung = 'jahreszeiten'; render(); window.scrollTo(0, 0); break;
+    case 'jz-wahl': jzWahl = d.id; render(); break;
+    case 'jz-aufgabe': {
+      const z = JAHRESZEITEN.find((x) => x.id === d.id);
+      zeigePflegeForm(null, '', { ...z.aufgaben[Number(d.i)], ...zeitraum(z) }); break;
+    }
     case 'wiki-notizen': wiki.alleNotizen = true; render(); break;
     case 'wiki-notiz': {
       const heute = new Date();
@@ -1775,6 +1821,8 @@ async function onClick(e) {
   await aktion(el);
 }
 $app.addEventListener('click', onClick);
+// Die Felder im Rad sind keine echten Knöpfe, deshalb hier die Tastatur
+$app.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.jz')) { e.preventDefault(); onClick(e); } });
 $sheet.addEventListener('click', onClick);
 
 $sheet.addEventListener('submit', (e) => {
