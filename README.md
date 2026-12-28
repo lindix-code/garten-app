@@ -121,3 +121,5 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.18.4
 - App-Icon: Pflanze kleiner und mittig (`icons/keimling2-*`).
+
+`installieren.html` ist die Seite zum Hinzufügen auf dem Home-Bildschirm. Sie wird nie zwischengespeichert. Bei einem neuen Icon hier und in `installieren.webmanifest` den Dateinamen mit ändern.

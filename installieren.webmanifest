@@ -1,0 +1,17 @@
+{
+  "name": "Garten",
+  "short_name": "Garten",
+  "description": "Persönlicher Gartenkalender: Aufgaben, Blüte, Pflanzen und Saatbeutel",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f1ee",
+  "theme_color": "#f4f1ee",
+  "icons": [
+    { "src": "icons/keimling2-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/keimling2-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/keimling2-maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
