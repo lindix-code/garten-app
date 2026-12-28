@@ -10,9 +10,10 @@ import { deko, themeFarbe } from './deko.js';
 import { PFLANZEN, ANLEITUNGEN, bildName } from './wiki.js';
 import { nachtragen } from './nachtraege.js';
 import { liesTuete } from './tuete.js';
+import { ortUrl, wetterUrl, orteLesen, wetterLesen, kommendes, tagName, frostnaechte, frostText, frostTipps, wetterWort, wetterBild, grad, runden } from './wetter.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.15.0';
+const APP_VERSION = '0.16.0';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'bluehen', 'garten', 'saatbeutel', 'profil'];
@@ -187,7 +188,7 @@ function viewKalender() {
     .sort((a, b) => b.datum.localeCompare(a.datum) || b.erstellt.localeCompare(a.erstellt));
   const leer = mitEintrag.has(gewaehltKey) ? '' : `<p class="meta">${kalTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}: noch kein Eintrag</p>`;
 
-  return `<div class="kalender">
+  return `${wetterZeile()}<div class="kalender">
       <div class="kal-kopf"><h2>${MONATE[kalMonat]} ${kalJahr}</h2>
         <button data-action="monat" data-schritt="-1" aria-label="Vorheriger Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
         <button data-action="monat" data-schritt="1" aria-label="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
@@ -200,6 +201,127 @@ function viewKalender() {
       <ul class="tb-liste">${bisher.slice(0, feedMax).map(eintragKarte).join('')}</ul>
       ${bisher.length > feedMax ? '<button class="knopf leise tb-mehr" data-action="feed-mehr">Ältere Einträge anzeigen</button>' : ''}
     </section>`;
+}
+
+// ---------- Wetter ----------
+
+const WETTER_KEY = 'garten-wetter';   // getrennt von den Gartendaten, gehört nicht in die Sicherung
+const WETTER_PAUSE = 45 * 60000;
+let wetter = null;
+let wetterLaeuft = false;
+let orte = [];                        // Treffer der Ortssuche
+try { wetter = JSON.parse(localStorage.getItem(WETTER_KEY)); } catch (e) { /* wird neu geholt */ }
+
+const holen = async (url) => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000), referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error(`Wetterdienst: ${res.status}`);
+  return res.json();
+};
+
+async function wetterHolen() {
+  const { ort } = store.profil;
+  if (!ort || wetterLaeuft || (wetter && Date.now() - wetter.geholt < WETTER_PAUSE)) return;
+  wetterLaeuft = true;
+  try {
+    const neu = wetterLesen(await holen(wetterUrl(ort)));
+    if (store.profil.ort !== ort) return;   // inzwischen anderen Ort gewählt
+    wetter = neu;
+    try { localStorage.setItem(WETTER_KEY, JSON.stringify(wetter)); } catch (e) { /* dann ohne Zwischenspeicher */ }
+  } catch (e) { /* offline: der letzte Stand bleibt stehen */ } finally { wetterLaeuft = false; }
+  const zeile = document.getElementById('wetter');
+  if (zeile) zeile.outerHTML = wetterZeile();
+  if (document.getElementById('wetter-bogen')) zeigeWetter();
+  if (store.profil.ort !== ort) wetterHolen();
+}
+
+const regenText = (t) => (t.chance >= 20 ? `Regen ${t.chance} %` : 'trocken');
+const PFEIL = '<svg class="wetter-pfeil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
+
+// Schmale Zeile über dem Kalender
+function wetterZeile() {
+  if (!store.profil.ort) return `<button id="wetter" class="wetter" data-action="wetter-ort">${wetterBild(2)}<span class="wetter-text"><b>Wetter einrichten</b><small>Ort wählen, dann siehst du Vorhersage und Frostwarnung</small></span>${PFEIL}</button>`;
+  const w = wetter && kommendes(wetter);
+  if (!w || !w.tage.length) return `<button id="wetter" class="wetter" data-action="wetter">${wetterBild(3)}<span class="wetter-text"><b>Wetter</b><small>${navigator.onLine ? 'wird geladen' : 'Gerade keine Verbindung'}</small></span>${PFEIL}</button>`;
+  const heute = w.tage[0];
+  const frost = frostnaechte(wetter).find((n) => n.abstand <= 2);
+  return `<button id="wetter" class="wetter" data-action="wetter">${wetterBild(w.aktuell.code, w.aktuell.tag)}<b class="wetter-jetzt">${grad(w.aktuell.temp)}</b>
+    <span class="wetter-text"><b>${esc(wetterWort(w.aktuell.code))}</b><small>${grad(heute.min)} bis ${grad(heute.max)} · ${regenText(heute)}</small></span>${PFEIL}
+    ${frost ? `<span class="wetter-frost">${wetterBild('frost')}${esc(frostText(frost))}</span>` : ''}</button>`;
+}
+
+const wetterKopf = (titel, unter) => `<div class="ein-kopf"><div><h2>${titel}</h2>${unter ? `<p class="meta">${unter}</p>` : ''}</div><button class="rund" data-action="schliessen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+
+function zeigeWetter() {
+  aktivesForm = null;
+  const w = wetter && kommendes(wetter);
+  const { ort } = store.profil;
+  const fuss = `<div class="bogen-knoepfe"><button class="knopf leise" data-action="wetter-ort">Ort ändern</button></div>
+    <p class="wiki-quelle">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (CC BY 4.0)</p>`;
+  if (!w || !w.tage.length) {
+    oeffnen(`<div id="wetter-bogen">${wetterKopf('Wetter', esc(ort.name))}<p class="leer">${wetterLaeuft ? 'Das Wetter wird geladen.' : 'Das Wetter konnte nicht geladen werden. Sobald du Internet hast, versucht es die App wieder.'}</p>${fuss}</div>`);
+    return;
+  }
+  const stand = new Date(wetter.geholt);
+  const standText = `${datumKey(stand) === datumKey(new Date()) ? '' : `${stand.toLocaleDateString('de-DE', { weekday: 'short' })} `}${stand.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
+  const naechte = frostnaechte(wetter);
+  const kaelteste = Math.min(...naechte.map((n) => n.min));
+  const tipps = naechte.length ? frostTipps(store.daten, kaelteste, new Date()) : [];
+  const [tief, hoch] = [Math.min(...w.tage.map((t) => t.min)), Math.max(...w.tage.map((t) => t.max))];
+  const spanne = Math.max(1, hoch - tief);
+  oeffnen(`<div id="wetter-bogen">${wetterKopf('Wetter', `${esc(ort.name)} · Stand ${standText}`)}
+    <div class="wetter-gross">${wetterBild(w.aktuell.code, w.aktuell.tag)}<b>${grad(w.aktuell.temp)}</b><span>${esc(wetterWort(w.aktuell.code))}<small>${grad(w.tage[0].min)} bis ${grad(w.tage[0].max)}</small></span></div>
+    ${naechte.length ? `<section class="frost-karte"><h3>${wetterBild('frost')}Frostwarnung</h3>
+      <ul>${naechte.map((n) => `<li><span>${esc(n.wann.replace(/^in der /, '').replace(/^h/, 'H'))}<small>${{ streng: 'Strenger Frost', frost: 'Frost', boden: 'Bodenfrost möglich' }[n.stufe]}</small></span><b>${grad(n.min)}</b></li>`).join('')}</ul>
+      ${tipps.map((t) => `<p><b>${esc(t.titel)}</b>${esc(t.text)}</p>`).join('')}</section>` : '<p class="hinweis-box">Kein Frost in den nächsten Nächten.</p>'}
+    <h3 class="wetter-titel">Nächste Stunden</h3>
+    <div class="wetter-stunden">${w.stunden.slice(0, 24).map((s, i) => `<div><small>${i ? `${Number(s.zeit.slice(11))} Uhr` : 'Jetzt'}</small>${i ? wetterBild(s.code, s.tag) : wetterBild(w.aktuell.code, w.aktuell.tag)}<b>${grad(i ? s.temp : w.aktuell.temp)}</b><small>${s.chance >= 20 ? `${s.chance} %` : ''}</small></div>`).join('')}</div>
+    <h3 class="wetter-titel">Nächste Tage</h3>
+    <ul class="wetter-tage">${w.tage.map((t) => `<li><span class="wt-name">${tagName(t.datum, w.nun)}<small>${t.regen >= 0.1 ? `${t.regen.toLocaleString('de-DE', { maximumFractionDigits: t.regen < 10 ? 1 : 0 })} mm` : 'trocken'}</small></span>
+      <span class="wt-bild" role="img" aria-label="${esc(wetterWort(t.code))}">${wetterBild(t.code)}</span><span${t.min <= 0 ? ' class="kalt"' : ''}>${grad(t.min)}</span>
+      <span class="wt-spur"><i style="left:${((t.min - tief) / spanne) * 100}%;right:${((hoch - t.max) / spanne) * 100}%"></i></span><b>${grad(t.max)}</b></li>`).join('')}</ul>
+    ${fuss}</div>`);
+}
+
+function zeigeOrtForm(meldung = '', suche = '') {
+  aktivesForm = { onSave: (w) => { ortSuchen(w.ort.trim()); return 'offen'; } };
+  oeffnen(`${wetterKopf('Ort für das Wetter', store.profil.ort ? `Bisher: ${esc(store.profil.ort.name)}` : '')}
+    <form id="bogen" novalidate><label class="fl"><span>Stadtteil, Ort oder Postleitzahl</span><input type="text" name="ort" value="${esc(suche)}" maxlength="60" autocomplete="off" enterkeyhint="search"></label>
+      <p class="fehler"${meldung ? '' : ' hidden'}>${esc(meldung)}</p>
+      <div class="bogen-knoepfe"><button class="knopf salbei" type="submit">Suchen</button>
+        <button class="knopf leise" type="button" data-action="wetter-hier">Meinen Standort verwenden</button></div></form>
+    ${orte.length ? `<ul class="ort-liste">${orte.map((o, i) => `<li><button data-action="wetter-ort-nehmen" data-i="${i}"><b>${esc(o.name)}</b><small>${esc(o.zusatz)}</small></button></li>`).join('')}</ul>` : ''}
+    <p class="meta">An den Wetterdienst Open-Meteo gehen nur dein Suchwort und die ungefähre Lage des Ortes. Dein Name und deine Gartendaten bleiben auf dem Gerät.</p>`);
+}
+
+async function ortSuchen(name) {
+  if (name.length < 2) { zeigeOrtForm('Bitte einen Ort eingeben.', name); return; }
+  const knopf = $sheet.querySelector('[type=submit]');
+  knopf.disabled = true; knopf.textContent = 'Sucht';
+  let meldung = '';
+  try {
+    orte = orteLesen(await holen(ortUrl(name)));
+    if (!orte.length) meldung = 'Dazu wurde nichts gefunden. Versuch es mit dem Namen der Stadt.';
+  } catch (e) { orte = []; meldung = 'Die Suche hat nicht geklappt. Bist du mit dem Internet verbunden?'; }
+  if (knopf.isConnected) zeigeOrtForm(meldung, name);   // sonst wurde der Bogen inzwischen geschlossen
+}
+
+function ortSetzen(ort) {
+  store.profil.ort = ort;
+  orte = [];
+  wetter = null;
+  localStorage.removeItem(WETTER_KEY);
+  speichern();
+  schliesseSheet();
+  render();
+  wetterHolen();
+}
+
+function ortVomGeraet() {
+  const knopf = $sheet.querySelector('[data-action="wetter-hier"]');
+  const fehler = () => { if (knopf.isConnected) zeigeOrtForm('Dein Standort ist gerade nicht verfügbar. Such den Ort bitte über den Namen.'); };
+  if (!navigator.geolocation) { fehler(); return; }
+  knopf.disabled = true; knopf.textContent = 'Standort wird ermittelt';
+  navigator.geolocation.getCurrentPosition(({ coords }) => { if (knopf.isConnected) ortSetzen({ name: 'Mein Standort', lat: runden(coords.latitude), lon: runden(coords.longitude) }); }, fehler, { timeout: 15000, maximumAge: 600000 });
 }
 
 // ---------- Bogen: Tagebucheintrag anlegen oder bearbeiten ----------
@@ -578,6 +700,9 @@ function viewProfil() {
   return `<section><h2>Dein Name</h2>
       <input class="feld" data-feld="name" value="${esc(store.profil.name)}" placeholder="Wie soll die App dich begrüßen?" autocomplete="given-name" maxlength="40">
     </section>
+    <section><h2>Ort für das Wetter</h2>
+      <div class="ort-zeile"><span>${store.profil.ort ? esc(store.profil.ort.name) : 'Noch kein Ort gewählt'}</span><button class="knopf leise" data-action="wetter-ort">${store.profil.ort ? 'Ändern' : 'Wählen'}</button></div>
+    </section>
     ${wunschzettelHtml()}
     ${projekteHtml()}
     <section><h2>Sicherung</h2>
@@ -748,7 +873,7 @@ const SAAT_ANGABEN = [
   { name: 'tiefe', label: 'Saattiefe', platzhalter: 'z. B. 2 cm' },
   { name: 'keimdauer', label: 'Keimdauer', platzhalter: 'z. B. 8–14 Tage' },
   { name: 'hoehe', label: 'Höhe', platzhalter: 'z. B. 80 cm' },
-  { name: 'hinweis', label: 'Aussaathinweise', typ: 'textarea' },
+  { name: 'hinweis', label: 'Aussaathinweise', typ: 'textarea', max: 1500 },
 ];
 const saatAngaben = (w) => Object.fromEntries(SAAT_ANGABEN.map((a) => [a.name, w[a.name].trim() || null]));
 
@@ -1305,6 +1430,10 @@ async function aktion(el) {
       }
       speichern(); render(); break;
     }
+    case 'wetter': zeigeWetter(); wetterHolen(); break;
+    case 'wetter-ort': orte = []; zeigeOrtForm(); break;
+    case 'wetter-hier': ortVomGeraet(); break;
+    case 'wetter-ort-nehmen': { const { name, lat, lon } = orte[Number(d.i)]; ortSetzen({ name, lat, lon }); break; }
     case 'tag': tagWaehlen(d.datum); break;
     case 'feed-mehr': feedMax += FEED_SCHRITT; render(); break;
     case 'aufg-monat': aufMonat = Number(d.k); erledigteZeigen = false; render(); monatsleisteZeigen(); break;
@@ -1520,6 +1649,9 @@ async function start() {
     await laden();
     render();
     verwaisteFotosLoeschen();
+    wetterHolen();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wetterHolen(); });
+    window.addEventListener('online', wetterHolen);
   } catch (err) {
     $view.innerHTML = '<p class="leer">Die Daten konnten nicht geladen werden. Bitte die App neu öffnen.</p>';
   }

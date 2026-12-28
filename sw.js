@@ -1,6 +1,6 @@
 // Offline-Modus: App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an der App die Versionsnummer erhöhen.
-const CACHE = 'garten-app-0.15.0';
+const CACHE = 'garten-app-0.16.0';
 // Texterkennung für den Tütchen-Scan: wird erst beim ersten Scan geladen und bleibt über App-Versionen hinweg liegen.
 // Nur bei einer neuen Fassung in vendor/tesseract/ den Namen ändern.
 const SCAN_CACHE = 'garten-scan-1';
@@ -16,6 +16,7 @@ const DATEIEN = [
   'js/wiki.js',
   'js/scan.js',
   'js/tuete.js',
+  'js/wetter.js',
   'js/diagramm.js',
   'js/nachtraege.js',
   'data/startdaten.json',

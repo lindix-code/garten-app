@@ -10,7 +10,7 @@ export function feldHtml(f) {
   if (f.typ === 'select') {
     eingabe = `<select name="${esc(f.name)}">${f.optionen.map((o) => `<option value="${esc(o.wert)}"${String(o.wert) === String(f.wert ?? '') ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   } else if (f.typ === 'textarea') {
-    eingabe = `<textarea name="${esc(f.name)}" rows="3" maxlength="500" placeholder="${esc(f.platzhalter || '')}">${esc(f.wert)}</textarea>`;
+    eingabe = `<textarea name="${esc(f.name)}" rows="3" maxlength="${f.max || 500}" placeholder="${esc(f.platzhalter || '')}">${esc(f.wert)}</textarea>`;
   } else if (f.typ === 'checkbox') {
     eingabe = `<input type="checkbox" name="${esc(f.name)}"${f.wert ? ' checked' : ''}>`;
   } else {

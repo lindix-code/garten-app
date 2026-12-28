@@ -292,3 +292,29 @@ test('Monatsdiagramm: Balken nach Legende', async () => {
   assert.equal(diagrammText(liste), 'Innenaussaat: März bis April, August bis September\nBlüte: Mai bis September');
   assert.deepEqual(leseDiagramm({ data: new Uint8ClampedArray(width * height * 4).fill(200), width, height }, [zeile('Blüte', 424)]), []);
 });
+
+test('Wetter: Frostnächte und Hinweise', async () => {
+  const w = await import('../js/wetter.js');
+  const zeiten = Array.from({ length: 7 * 24 }, (_, i) => new Date(Date.UTC(2027, 3, 20, i)).toISOString().slice(0, 16));
+  const temp = zeiten.map((z) => (z.startsWith('2027-04-21T05') ? -2.4 : z.startsWith('2027-04-23T04') ? 2.6 : z.startsWith('2027-04-24T14') ? -9 : 8));
+  const tage = [...new Set(zeiten.map((z) => z.slice(0, 10)))];
+  const json = {
+    utc_offset_seconds: 7200, current: { temperature_2m: 9.6, weather_code: 61, is_day: 1 },
+    hourly: { time: zeiten, temperature_2m: temp, precipitation_probability: temp.map(() => 10), weather_code: temp.map(() => 3), is_day: temp.map(() => 1) },
+    daily: { time: tage, weather_code: tage.map(() => 3), temperature_2m_max: tage.map(() => 12), temperature_2m_min: tage.map(() => -2), precipitation_sum: tage.map(() => 0), precipitation_probability_max: tage.map(() => 10) },
+  };
+  const jetzt = Date.UTC(2027, 3, 20, 12);   // 14 Uhr am Ort
+  const wetter = w.wetterLesen(json, jetzt);
+  assert.equal(w.kommendes(wetter, jetzt).nun, '2027-04-20T14');
+  assert.deepEqual(w.frostnaechte(wetter, jetzt).map(w.frostText), ['Frost heute Nacht, bis −2°', 'Bodenfrost möglich in der Nacht auf Freitag, bis 3°']);
+  // eine Stunde nach Mitternacht heißt dieselbe Nacht „heute früh“, danach ist sie vorbei
+  assert.equal(w.frostnaechte(wetter, jetzt + 11 * 3600000)[0].wann, 'heute früh');
+  assert.equal(w.frostnaechte(wetter, jetzt + 24 * 3600000)[0].stufe, 'boden');
+  assert.equal(w.kommendes(wetter, jetzt + 24 * 3600000).tage.length, 6);
+  assert.deepEqual(w.frostTipps(daten, -2.4, new Date(2027, 3, 25)).map((t) => t.titel), ['Blüten in Gefahr']);
+  assert.match(w.frostTipps(daten, -6, new Date(2027, 0, 5))[0].text, /Rose, Pfingstrose/);
+  assert.ok(w.frostTipps(daten, 2, new Date(2027, 4, 15)).some((t) => /Kürbis/.test(t.text)));
+  assert.equal(w.grad(-0.3), '0°');
+  assert.throws(() => w.wetterLesen({ error: true }));
+  assert.ok(!w.wetterUrl({ lat: 50.123456, lon: 8.7 }).includes('123456'));
+});
