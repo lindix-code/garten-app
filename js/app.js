@@ -16,7 +16,7 @@ import { JAHRESZEITEN, dauer, letzterTag, jahreszeitAm, naechsteJahreszeit, jahr
 import { symbolHtml } from './symbole.js';
 import { esc, feldHtml, lesen, sichtbarkeit, oeffnen, schliessen } from './formular.js';
 
-const APP_VERSION = '0.19.3';
+const APP_VERSION = '0.19.4';
 const KEY = 'garten-app-v1';
 const STATUS = { im_beutel: 'Im Beutel', vorgezogen: 'Vorgezogen', ausgepflanzt: 'Ausgepflanzt' };
 const TABS = ['kalender', 'aufgaben', 'anleitungen', 'garten', 'saatbeutel', 'profil'];

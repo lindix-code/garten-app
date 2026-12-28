@@ -135,3 +135,6 @@ Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm".
 
 ## Version 0.19.3
 - Eigene Bilder auch für Krokus, Tulpe und Zwiebelblume (Zierlauch).
+
+## Version 0.19.4
+- Eigenes Bild auch für Baldrian.

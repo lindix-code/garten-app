@@ -104,7 +104,7 @@ export const PFLANZEN = {
     quelle: 'Gartenjournal',
   },
   baldrian: {
-    bild: 'baldrian', latein: 'Valeriana officinalis',
+    bild: 'baldrian2', latein: 'Valeriana officinalis',
     steckbrief: [['Standort', 'Halbschattig'], ['Gießen', 'Frisch bis feucht halten'], ['Höhe', '70 bis 150 cm'], ['Winterhart', 'Bis etwa −23 °C']],
     wissen: [
       ['Katzen', 'Der Geruch der Wurzel zieht Katzen stark an.'],
